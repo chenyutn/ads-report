@@ -197,7 +197,8 @@ node('run').onclick=runAll;
 node('signin').onclick=function(){
   if(!window.google||!google.accounts){show('Google 登入元件還在載入，請過幾秒再按一次。','err');return}
   if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/adwords',callback:function(r){
-    if(r.error){show('登入沒有完成：'+r.error,'err');return}token=r.access_token;node('who').textContent='已登入（1 小時內有效）';show('');loadAccounts().catch(function(e){show(e.message,'err')})}});
-  tokenClient.requestAccessToken({prompt:''});
+    if(r.error){show('登入沒有完成：'+r.error,'err');return}token=r.access_token;node('who').textContent='已登入（1 小時內有效）';show('');loadAccounts().catch(function(e){show(e.message,'err')})},
+    error_callback:function(e){var t=e&&e.type;show(t==='popup_failed_to_open'?'登入視窗被瀏覽器擋住了：請按網址列右邊的「已封鎖彈出式視窗」圖示，選「一律允許」，再按一次登入。':t==='popup_closed'?'登入視窗被關掉了，還沒完成登入。請再按一次「用公司帳號登入」，選公司帳號並按「允許」。':'登入沒有完成：'+(t||e),'err')}});
+  show('已打開 Google 登入視窗，請在跳出來的視窗選公司帳號並按「允許」。');tokenClient.requestAccessToken({prompt:''});
 };
 </script></body></html>
