@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Google Ads 報表下載（同事版）</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+body{font:15px/1.5 system-ui,"Noto Sans TC",sans-serif;max-width:980px;margin:28px auto;padding:0 18px;color:#202124}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:0 0 8px}
+section{border:1px solid #dadce0;border-radius:12px;padding:14px 16px;margin:16px 0}
+button{padding:6px 12px;margin:3px 4px 3px 0;border:1px solid #c6c9ce;border-radius:8px;background:#fff;cursor:pointer;font:inherit}
+button.primary{background:#1a73e8;color:#fff;border-color:#1a73e8}button:disabled{opacity:.45;cursor:default}
+input[type=text],input[type=search],input[type=date],select{padding:5px 7px;border:1px solid #c6c9ce;border-radius:6px;font:inherit}
+.muted{color:#5f6368}.err{color:#c5221f;white-space:pre-wrap}.ok{color:#188038}
+details{border-top:1px solid #eee;padding:6px 0}summary{cursor:pointer;font-weight:600}
+label.account{display:block;padding-left:18px}#groups{max-height:340px;overflow:auto}
+.card{border:1px solid #e3e5e8;border-radius:10px;padding:10px 12px;margin:10px 0;background:#fafbfc}
+.chips label{display:inline-block;margin:2px 10px 2px 0;white-space:nowrap}
+.tag{display:inline-block;background:#e8f0fe;color:#1967d2;border-radius:10px;padding:0 8px;font-size:13px;margin-left:6px}
+pre{white-space:pre-wrap;background:#f6f8fa;border-radius:8px;padding:8px 10px;margin:8px 0;min-height:1.5em}
+</style></head><body>
+<h1>Google Ads 報表下載</h1>
+<p class="muted">用你自己的公司帳號登入，就能下載你有權限的 Google Ads 帳戶報表（xlsx）。資料只在你的瀏覽器裡處理，不會存到別的地方。</p>
+
+<section>
+<h2>⓪ 登入</h2>
+<button id="signin" class="primary">用公司帳號登入 Google Ads</button>
+<span id="who" class="muted">尚未登入</span>
+</section>
+
+<section>
+<h2>① 選帳戶 <span id="selection" class="tag"></span></h2>
+<input id="search" type="search" placeholder="搜尋 MCC、帳戶名稱或 ID" style="width:260px">
+<button id="all">全選</button><button id="clear">清除選取</button>
+<div id="groups" class="muted">登入後會自動載入你看得到的帳戶。</div>
+</section>
+
+<section>
+<h2>② 選範本／勾欄位</h2>
+<select id="tplSel" style="min-width:420px"></select>
+<div id="sheets"></div>
+<button id="addSheet">＋ 新增分頁</button>
+<button id="saveTpl">存成我的範本</button>
+<button id="delTpl">刪除我的範本</button>
+<p class="muted" style="margin:6px 0 0">自己存的範本只存在這台電腦的瀏覽器裡。</p>
+</section>
+
+<section>
+<h2>③ 選日期，下載</h2>
+<label>開始 <input type="date" id="from"></label>
+<label>結束 <input type="date" id="to"></label>
+<span id="quick"></span>
+<div style="margin-top:8px"><button id="run" class="primary" disabled>抓資料並下載 xlsx</button></div>
+<pre id="status"></pre>
+</section>
+
+<script>
+var CLIENT_ID='685479749051-0qvlmm3dnlj9q6otvf91kj0rrm31o51s.apps.googleusercontent.com';
+var API='https://googleads.googleapis.com/v26/';
+var LEVELS={account:{label:'帳戶',from:'customer',dims:['customer.id','customer.descriptive_name','customer.currency_code']},
+ campaign:{label:'活動',from:'campaign',dims:['customer.id','customer.descriptive_name','campaign.id','campaign.name','campaign.advertising_channel_type']},
+ ad_group:{label:'廣告群組',from:'ad_group',dims:['customer.id','customer.descriptive_name','campaign.id','campaign.name','ad_group.id','ad_group.name']},
+ ad:{label:'廣告／素材',from:'ad_group_ad',dims:['customer.id','customer.descriptive_name','campaign.id','campaign.name','ad_group.id','ad_group.name','ad_group_ad.ad.id','ad_group_ad.ad.name','ad_group_ad.ad.type']},
+ keyword:{label:'關鍵字',from:'keyword_view',dims:['customer.id','customer.descriptive_name','campaign.id','campaign.name','ad_group.id','ad_group.name','ad_group_criterion.keyword.text','ad_group_criterion.keyword.match_type']},
+ search_term:{label:'搜尋字詞',from:'search_term_view',dims:['customer.id','customer.descriptive_name','campaign.id','campaign.name','ad_group.id','ad_group.name','search_term_view.search_term']}};
+var TIME_SEGS={date:{label:'日',field:'segments.date'},week:{label:'週',field:'segments.week'},month:{label:'月',field:'segments.month'}};
+var OTHER_SEGS={device:{label:'裝置',field:'segments.device'},network:{label:'網路類型',field:'segments.ad_network_type'},age:{label:'年齡',field:'ad_group_criterion.age_range.type',view:'age_range_view'},gender:{label:'性別',field:'ad_group_criterion.gender.type',view:'gender_view'}};
+var METRICS={cost:{label:'花費',base:['metrics.cost_micros'],z:'#,##0.00'},impr:{label:'曝光',base:['metrics.impressions'],z:'#,##0'},clicks:{label:'點擊',base:['metrics.clicks'],z:'#,##0'},ctr:{label:'點擊率',base:['metrics.clicks','metrics.impressions'],z:'0.00%'},cpc:{label:'CPC',base:['metrics.cost_micros','metrics.clicks'],z:'#,##0.00'},cpm:{label:'CPM',base:['metrics.cost_micros','metrics.impressions'],z:'#,##0.00'},conv:{label:'轉換',base:['metrics.conversions'],z:'#,##0.00'},convValue:{label:'轉換價值',base:['metrics.conversions_value'],z:'#,##0.00'},roas:{label:'ROAS',base:['metrics.conversions_value','metrics.cost_micros'],z:'0.00'},cpa:{label:'CPA',base:['metrics.cost_micros','metrics.conversions'],z:'#,##0.00'},views:{label:'觀看次數',base:['metrics.video_trueview_views'],z:'#,##0'},viewRate:{label:'觀看率',base:['metrics.video_trueview_views','metrics.impressions'],z:'0.00%'},impShare:{label:'曝光份額',base:['metrics.search_impression_share'],z:'0.00%'}};
+var DIM_LABELS={'customer.id':'帳戶 ID','customer.descriptive_name':'帳戶','customer.currency_code':'幣別','campaign.id':'活動 ID','campaign.name':'活動','campaign.advertising_channel_type':'活動類型','ad_group.id':'廣告群組 ID','ad_group.name':'廣告群組','ad_group_ad.ad.id':'廣告 ID','ad_group_ad.ad.name':'廣告名稱','ad_group_ad.ad.type':'廣告類型','ad_group_criterion.keyword.text':'關鍵字','ad_group_criterion.keyword.match_type':'比對方式','search_term_view.search_term':'搜尋字詞','segments.date':'日期','segments.week':'週（起始日）','segments.month':'月','segments.device':'裝置','segments.ad_network_type':'網路類型','ad_group_criterion.age_range.type':'年齡','ad_group_criterion.gender.type':'性別'};
+var ENUM_ZH={MOBILE:'手機',DESKTOP:'電腦',TABLET:'平板',CONNECTED_TV:'電視',OTHER:'其他',SEARCH:'搜尋',SEARCH_PARTNERS:'搜尋夥伴',CONTENT:'多媒體',YOUTUBE:'YouTube',YOUTUBE_SEARCH:'YouTube 搜尋',YOUTUBE_WATCH:'YouTube 影片',MIXED:'混合（最高成效等）',GOOGLE_TV:'Google TV',DISPLAY:'多媒體',VIDEO:'影片',SHOPPING:'購物',PERFORMANCE_MAX:'最高成效',DEMAND_GEN:'需求開發',DISCOVERY:'探索',MULTI_CHANNEL:'多管道',SMART:'智慧型',LOCAL:'本地',EXACT:'完全比對',PHRASE:'詞組比對',BROAD:'廣泛比對',AGE_RANGE_18_24:'18-24',AGE_RANGE_25_34:'25-34',AGE_RANGE_35_44:'35-44',AGE_RANGE_45_54:'45-54',AGE_RANGE_55_64:'55-64',AGE_RANGE_65_UP:'65+',AGE_RANGE_UNDETERMINED:'不明',MALE:'男',FEMALE:'女',UNDETERMINED:'不明',UNKNOWN:'不明',UNSPECIFIED:'未指定'};
+var BUILTIN=[
+ {id:'b_campaign_daily',name:'活動每日',sheets:[{tab:'活動每日',level:'campaign',time:'date',segs:[],metrics:['cost','impr','clicks','ctr','cpc','conv','convValue','roas','cpa']}]},
+ {id:'b_daily_overview',name:'每日成效總覽（帳戶＋活動＋群組）',sheets:[{tab:'帳戶每日',level:'account',time:'date',segs:[],metrics:['cost','impr','clicks','ctr','cpc','conv','convValue','roas','cpa']},{tab:'活動每日',level:'campaign',time:'date',segs:[],metrics:['cost','impr','clicks','ctr','cpc','cpm','conv','convValue','roas','cpa','views']},{tab:'廣告群組每日',level:'ad_group',time:'date',segs:[],metrics:['cost','impr','clicks','ctr','cpc','conv','convValue','roas']}]},
+ {id:'b_sem',name:'SEM 關鍵字＋搜尋字詞',sheets:[{tab:'關鍵字',level:'keyword',time:'',segs:[],metrics:['cost','impr','clicks','ctr','cpc','conv','cpa','convValue','roas','impShare']},{tab:'搜尋字詞',level:'search_term',time:'',segs:[],metrics:['cost','impr','clicks','ctr','cpc','conv','cpa','convValue']}]},
+ {id:'b_video',name:'YouTube 影片素材',sheets:[{tab:'影片素材每日',level:'ad',time:'date',segs:[],metrics:['cost','impr','views','viewRate','cpm','clicks','ctr']}]},
+ {id:'b_audience',name:'受眾與裝置（年齡／性別／裝置／網路）',sheets:[{tab:'年齡',level:'campaign',time:'',segs:['age'],metrics:['cost','impr','clicks','ctr','conv','cpa','views']},{tab:'性別',level:'campaign',time:'',segs:['gender'],metrics:['cost','impr','clicks','ctr','conv','cpa','views']},{tab:'裝置',level:'campaign',time:'',segs:['device'],metrics:['cost','impr','clicks','ctr','conv','cpa','convValue','roas']},{tab:'網路類型',level:'campaign',time:'',segs:['network'],metrics:['cost','impr','clicks','conv','convValue']}]},
+ {id:'b_weekly',name:'週報（活動 × 週）',sheets:[{tab:'活動每週',level:'campaign',time:'week',segs:[],metrics:['cost','impr','clicks','ctr','cpc','cpm','conv','cpa','convValue','roas','views']}]},
+ {id:'b_monthly',name:'月趨勢（帳戶＋活動 × 月）',sheets:[{tab:'帳戶每月',level:'account',time:'month',segs:[],metrics:['cost','impr','clicks','ctr','cpc','conv','cpa','convValue','roas']},{tab:'活動每月',level:'campaign',time:'month',segs:[],metrics:['cost','impr','clicks','ctr','conv','cpa','convValue','roas','views']}]}];
+
+var node=function(id){return document.getElementById(id)}, token='', tokenClient=null, catalog=[], chosen=new Set(), cur=null;
+function show(t,c){var s=node('status');s.textContent=t;s.className=c||''}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function myTpls(){try{return JSON.parse(localStorage.getItem('adsShareTpls')||'[]')}catch(e){return []}}
+function setMyTpls(l){try{localStorage.setItem('adsShareTpls',JSON.stringify(l))}catch(e){}}
+function allTpls(){return BUILTIN.concat(myTpls())}
+
+/* ---------- Google Ads API ---------- */
+async function api(path,body,manager){
+  var h={Authorization:'Bearer '+token};
+  if(body)h['Content-Type']='application/json';
+  if(manager)h['login-customer-id']=String(manager);
+  var r=await fetch(API+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
+  var t=await r.text(), j; try{j=JSON.parse(t)}catch(e){j=null}
+  if(!r.ok){var e0=(Array.isArray(j)?j[0]:j)||{};e0=e0.error||{};var d=(e0.details||[]).flatMap(function(x){return x.errors||[]}).map(function(x){return x.message})[0]||e0.message||t.slice(0,200);
+    if(r.status===401)throw new Error('登入已過期，請重新按「用公司帳號登入」。');throw new Error('Google Ads 回傳錯誤（'+r.status+'）：'+d)}
+  return j;
+}
+async function search(id,manager,q){var b=await api('customers/'+id+'/googleAds:searchStream',{query:q},manager);return (b||[]).flatMap(function(x){return x.results||[]})}
+async function loadAccounts(){
+  node('groups').textContent='正在載入你看得到的帳戶…';
+  var direct=await api('customers:listAccessibleCustomers');var map=new Map(),solo=[];
+  for(var res of (direct.resourceNames||[])){var id=res.split('/').pop(),r;
+    try{r=(await search(id,null,'SELECT customer.id, customer.manager, customer.descriptive_name, customer.status FROM customer LIMIT 1'))[0]}catch(e){continue}
+    if(!r)continue;var c=r.customer;
+    if(!c.manager){solo.push({id:id,manager:null,name:c.descriptiveName||'',enabled:c.status==='ENABLED'});continue}
+    var kids=await search(id,null,'SELECT customer_client.id, customer_client.descriptive_name, customer_client.status FROM customer_client WHERE customer_client.manager = FALSE');
+    kids.forEach(function(k){var cc=k.customerClient,cid=String(cc.id),en=cc.status==='ENABLED';if(!map.has(cid)||(!map.get(cid).enabled&&en))map.set(cid,{id:cid,manager:id,managerName:c.descriptiveName||'',name:cc.descriptiveName||'',enabled:en})});
+  }
+  solo.forEach(function(a){if(!map.has(a.id))map.set(a.id,a)});
+  catalog=[...map.values()].sort(function(a,b){return (a.managerName||'').localeCompare(b.managerName||'')||(a.name||'').localeCompare(b.name||'')});
+  renderAccounts();
+}
+function usable(a){return a.enabled!==false}
+function renderAccounts(){
+  var groups=new Map(),term=node('search').value.trim().toLowerCase();
+  catalog.forEach(function(a){if(term&&![a.id,a.name,a.manager,a.managerName].some(function(v){return String(v||'').toLowerCase().indexOf(term)>=0}))return;var k=a.manager||'direct';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(a)});
+  node('groups').innerHTML='';node('groups').className='';
+  groups.forEach(function(ms,k){var box=document.createElement('details');box.open=Boolean(term)||groups.size===1;
+    var sm=document.createElement('summary');sm.textContent=k==='direct'?'直接存取帳戶':((ms[0].managerName||'MCC')+'（'+k+'）');box.appendChild(sm);
+    ms.forEach(function(a){var l=document.createElement('label');l.className='account';var t=document.createElement('input');t.type='checkbox';t.disabled=!usable(a);t.checked=chosen.has(a.id);
+      t.onchange=function(){t.checked?chosen.add(a.id):chosen.delete(a.id);upd()};l.appendChild(t);l.appendChild(document.createTextNode(' '+(a.name||'未命名帳戶')+'（'+a.id+'）'+(usable(a)?'':' · 未啟用')));box.appendChild(l)});
+    node('groups').appendChild(box)});
+  if(!catalog.length)node('groups').textContent='找不到可用的帳戶（你的帳號可能沒有任何 Google Ads 權限）。';
+  upd();
+}
+function upd(){node('selection').textContent='已選 '+chosen.size+' / '+catalog.filter(usable).length;node('run').disabled=!token||!chosen.size}
+
+/* ---------- 範本 ---------- */
+function validate(s){var g=s.segs||[],m=s.metrics||[];if(!s.tab)return'請填分頁名稱';if(!m.length)return'至少要勾一個指標';
+  if(g.indexOf('age')>=0&&g.indexOf('gender')>=0)return'年齡和性別要分成兩個分頁';
+  if((g.indexOf('age')>=0||g.indexOf('gender')>=0)&&['account','campaign','ad_group'].indexOf(s.level)<0)return'年齡／性別只能搭配「帳戶、活動、廣告群組」層級';
+  if(m.indexOf('impShare')>=0&&(['ad','search_term'].indexOf(s.level)>=0||g.indexOf('age')>=0||g.indexOf('gender')>=0))return'曝光份額只有「帳戶、活動、廣告群組、關鍵字」層級有';
+  if(m.indexOf('impShare')>=0&&g.indexOf('network')>=0)return'曝光份額不能和「網路類型」一起切分';
+  if(s.level==='search_term'&&g.indexOf('network')>=0)return'搜尋字詞不能再用「網路類型」切分';return''}
+function renderTplSel(id){var sel=node('tplSel');sel.innerHTML='';allTpls().forEach(function(t){var o=document.createElement('option');o.value=t.id;o.textContent=(t.id.indexOf('b_')===0?'⭐ ':'📁 ')+t.name+'（'+t.sheets.length+' 個分頁）';sel.appendChild(o)});sel.value=id||'b_campaign_daily';pick()}
+function pick(){var t=allTpls().filter(function(x){return x.id===node('tplSel').value})[0];cur={id:t.id,name:t.name,sheets:clone(t.sheets)};node('delTpl').disabled=t.id.indexOf('b_')===0;renderSheets()}
+function renderSheets(){var box=node('sheets');box.innerHTML='';
+  cur.sheets.forEach(function(s,i){var d=document.createElement('div');d.className='card';
+    var h='<div>分頁 '+(i+1)+'　名稱 <input type="text" data-k="tab" value="'+esc(s.tab)+'" style="width:200px">　層級 <select data-k="level">';
+    Object.keys(LEVELS).forEach(function(k){h+='<option value="'+k+'"'+(s.level===k?' selected':'')+'>'+LEVELS[k].label+'</option>'});
+    h+='</select> <button data-del>刪除這個分頁</button></div><div class="chips">時間：<label><input type="radio" name="t'+i+'" value=""'+(!s.time?' checked':'')+'> 不分</label>';
+    Object.keys(TIME_SEGS).forEach(function(k){h+='<label><input type="radio" name="t'+i+'" value="'+k+'"'+(s.time===k?' checked':'')+'> '+TIME_SEGS[k].label+'</label>'});
+    h+='　其他切分：';Object.keys(OTHER_SEGS).forEach(function(k){h+='<label><input type="checkbox" data-seg="'+k+'"'+((s.segs||[]).indexOf(k)>=0?' checked':'')+'> '+OTHER_SEGS[k].label+'</label>'});
+    h+='</div><div class="chips">指標：';Object.keys(METRICS).forEach(function(k){h+='<label><input type="checkbox" data-met="'+k+'"'+((s.metrics||[]).indexOf(k)>=0?' checked':'')+'> '+METRICS[k].label+'</label>'});
+    h+='</div><div class="err" data-msg></div>';d.innerHTML=h;
+    var sync=function(){s.tab=d.querySelector('[data-k=tab]').value.trim();s.level=d.querySelector('[data-k=level]').value;var tr=d.querySelector('input[name=t'+i+']:checked');s.time=tr?tr.value:'';
+      s.segs=[].filter.call(d.querySelectorAll('[data-seg]'),function(x){return x.checked}).map(function(x){return x.dataset.seg});
+      s.metrics=[].filter.call(d.querySelectorAll('[data-met]'),function(x){return x.checked}).map(function(x){return x.dataset.met});
+      d.querySelector('[data-msg]').textContent=validate(s)?'⚠️ '+validate(s):''};
+    d.addEventListener('change',sync);d.addEventListener('input',sync);d.querySelector('[data-del]').onclick=function(){cur.sheets.splice(i,1);renderSheets()};box.appendChild(d);sync()})}
+
+/* ---------- 查詢 ---------- */
+function build(s,from,to){var g=s.segs||[],demo=g.filter(function(x){return OTHER_SEGS[x].view})[0],lv=LEVELS[s.level],dims=lv.dims.slice();
+  if(s.time)dims.unshift(TIME_SEGS[s.time].field);g.forEach(function(k){dims.push(OTHER_SEGS[k].field)});
+  var mk=(s.metrics||[]).filter(function(m){return METRICS[m]}),base=[];mk.forEach(function(m){METRICS[m].base.forEach(function(b){if(base.indexOf(b)<0)base.push(b)})});
+  return {q:'SELECT '+dims.concat(base).join(', ')+' FROM '+(demo?OTHER_SEGS[demo].view:lv.from)+" WHERE segments.date BETWEEN '"+from+"' AND '"+to+"'",dims:dims,mk:mk}}
+function pickPath(o,p){return p.split('.').map(function(x){return x.replace(/_([a-z])/g,function(m,c){return c.toUpperCase()})}).reduce(function(a,k){return a==null?undefined:a[k]},o)}
+async function rowsFor(acct,s,from,to){var b=build(s,from,to),num=function(v){return Number(v||0)};
+  var res=await search(acct.id,acct.manager,b.q);
+  return res.filter(function(r){return ['cost_micros','impressions','clicks','conversions','conversions_value','video_trueview_views'].some(function(k){return num(pickPath(r,'metrics.'+k))})}).map(function(r){
+    var out=b.dims.map(function(d){var v=pickPath(r,d);if(v==null)v='';if(typeof v==='string'&&ENUM_ZH[v]&&!/(name|text|search_term)$/.test(d))v=ENUM_ZH[v];return /\.id$/.test(d)?String(v):v});
+    var cost=num(pickPath(r,'metrics.cost_micros'))/1e6,imp=num(pickPath(r,'metrics.impressions')),cl=num(pickPath(r,'metrics.clicks')),cv=num(pickPath(r,'metrics.conversions')),val=num(pickPath(r,'metrics.conversions_value')),vw=num(pickPath(r,'metrics.video_trueview_views')),dv=function(a,b){return b?a/b:''};
+    var c={cost:cost,impr:imp,clicks:cl,ctr:dv(cl,imp),cpc:dv(cost,cl),cpm:imp?cost/imp*1000:'',conv:cv,convValue:val,roas:dv(val,cost),cpa:dv(cost,cv),views:vw,viewRate:dv(vw,imp),impShare:pickPath(r,'metrics.search_impression_share')==null?'':num(pickPath(r,'metrics.search_impression_share'))};
+    return out.concat(b.mk.map(function(m){return c[m]}))})}
+async function runAll(){
+  var from=node('from').value,to=node('to').value;if(!from||!to||from>to){show('請輸入有效的起訖日期。','err');return}
+  var errs=cur.sheets.map(function(s){var e=validate(s);return e?'「'+s.tab+'」：'+e:''}).filter(Boolean);if(errs.length){show(errs.join('\n'),'err');return}
+  var accts=catalog.filter(function(a){return chosen.has(a.id)&&usable(a)});node('run').disabled=true;
+  var wb=XLSX.utils.book_new(),failed=[],total=0,step=0,n=cur.sheets.length*accts.length;
+  try{
+    for(var s of cur.sheets){var b=build(s,from,to),head=b.dims.map(function(d){return DIM_LABELS[d]||d}).concat(b.mk.map(function(m){return METRICS[m].label})),all=[head];
+      for(var a of accts){step++;show('正在抓「'+s.tab+'」｜'+(a.name||a.id)+'（'+step+' / '+n+'）…');
+        try{var rows=await rowsFor(a,s,from,to);rows.forEach(function(r){all.push(r)});total+=rows.length}catch(e){if(/登入已過期/.test(e.message))throw e;failed.push('「'+s.tab+'」'+(a.name||a.id)+'：'+e.message)}}
+      var ws=XLSX.utils.aoa_to_sheet(all);
+      b.mk.forEach(function(m,i){var col=b.dims.length+i;for(var r=1;r<all.length;r++){var ref=XLSX.utils.encode_cell({r:r,c:col});if(ws[ref]&&typeof ws[ref].v==='number')ws[ref].z=METRICS[m].z}});
+      ws['!freeze']={xSplit:0,ySplit:1};XLSX.utils.book_append_sheet(wb,ws,s.tab.slice(0,31))}
+    var name='GoogleAds_'+from.replace(/-/g,'')+'-'+to.replace(/-/g,'')+'.xlsx';XLSX.writeFile(wb,name);
+    show('✅ 完成：'+cur.sheets.length+' 個分頁 × '+accts.length+' 個帳戶，共 '+total+' 列，已下載 '+name+(failed.length?'\n⚠️ 沒完成：\n'+failed.join('\n'):''),failed.length?'err':'ok');
+  }catch(e){show(e.message,'err')}finally{upd()}}
+
+/* ---------- 日期 ---------- */
+function ymd(d){var p=function(n){return(n<10?'0':'')+n};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function setRange(k){var y=new Date(Date.now()-86400000),f=new Date(y);if(k==='L7')f=new Date(y.getTime()-6*86400000);if(k==='L30')f=new Date(y.getTime()-29*86400000);if(k==='MTD')f=new Date(y.getFullYear(),y.getMonth(),1);if(k==='YTD')f=new Date(y.getFullYear(),0,1);
+  if(k==='LM'){var first=new Date(new Date().getFullYear(),new Date().getMonth(),1);y=new Date(first.getTime()-86400000);f=new Date(y.getFullYear(),y.getMonth(),1)}node('from').value=ymd(f);node('to').value=ymd(y)}
+
+/* ---------- 啟動 ---------- */
+[['昨天','Y'],['過去 7 天','L7'],['過去 30 天','L30'],['本月 MTD','MTD'],['上個月','LM'],['今年 YTD','YTD']].forEach(function(x){var b=document.createElement('button');b.textContent=x[0];b.onclick=function(){setRange(x[1])};node('quick').appendChild(b)});
+setRange('L7');renderTplSel();
+node('tplSel').onchange=pick;node('search').oninput=renderAccounts;
+node('all').onclick=function(){catalog.filter(usable).forEach(function(a){chosen.add(a.id)});renderAccounts()};
+node('clear').onclick=function(){chosen.clear();renderAccounts()};
+node('addSheet').onclick=function(){cur.sheets.push({tab:'新分頁'+(cur.sheets.length+1),level:'campaign',time:'date',segs:[],metrics:['cost','impr','clicks','conv']});renderSheets()};
+node('saveTpl').onclick=function(){var nm=prompt('範本名稱：',cur.id.indexOf('b_')===0?cur.name+'（我的版本）':cur.name);if(!nm)return;var l=myTpls();var id=cur.id.indexOf('u_')===0?cur.id:'u_'+Date.now();var it={id:id,name:nm,sheets:cur.sheets};var i=l.findIndex(function(x){return x.id===id});if(i>=0)l[i]=it;else l.push(it);setMyTpls(l);renderTplSel(id);show('✅ 範本已存在這台電腦。','ok')};
+node('delTpl').onclick=function(){if(!confirm('刪除範本「'+cur.name+'」？'))return;setMyTpls(myTpls().filter(function(x){return x.id!==cur.id}));renderTplSel()};
+node('run').onclick=runAll;
+node('signin').onclick=function(){
+  if(!window.google||!google.accounts){show('Google 登入元件還在載入，請過幾秒再按一次。','err');return}
+  if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/adwords',callback:function(r){
+    if(r.error){show('登入沒有完成：'+r.error,'err');return}token=r.access_token;node('who').textContent='已登入（1 小時內有效）';show('');loadAccounts().catch(function(e){show(e.message,'err')})}});
+  tokenClient.requestAccessToken({prompt:''});
+};
+</script></body></html>
