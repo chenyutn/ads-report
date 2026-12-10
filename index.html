@@ -195,10 +195,21 @@ node('saveTpl').onclick=function(){var nm=prompt('範本名稱：',cur.id.indexO
 node('delTpl').onclick=function(){if(!confirm('刪除範本「'+cur.name+'」？'))return;setMyTpls(myTpls().filter(function(x){return x.id!==cur.id}));renderTplSel()};
 node('run').onclick=runAll;
 node('signin').onclick=function(){
-  if(!window.google||!google.accounts){show('Google 登入元件還在載入，請過幾秒再按一次。','err');return}
-  if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/adwords',callback:function(r){
-    if(r.error){show('登入沒有完成：'+r.error,'err');return}token=r.access_token;node('who').textContent='已登入（1 小時內有效）';show('');loadAccounts().catch(function(e){show(e.message,'err')})},
-    error_callback:function(e){var t=e&&e.type;show(t==='popup_failed_to_open'?'登入視窗被瀏覽器擋住了：請按網址列右邊的「已封鎖彈出式視窗」圖示，選「一律允許」，再按一次登入。':t==='popup_closed'?'登入視窗被關掉了，還沒完成登入。請再按一次「用公司帳號登入」，選公司帳號並按「允許」。':'登入沒有完成：'+(t||e),'err')}});
-  show('已打開 Google 登入視窗，請在跳出來的視窗選公司帳號並按「允許」。');tokenClient.requestAccessToken({prompt:''});
+  // 2026-12-10：改用「整頁跳轉」登入（不用小視窗），公司電腦擋彈出視窗或小視窗傳不回來時也能用
+  var st=Math.random().toString(36).slice(2);try{sessionStorage.setItem('ads_oauth_state',st)}catch(e){}
+  var redirect=location.origin+location.pathname;
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLIENT_ID,redirect_uri:redirect,response_type:'token',scope:'https://www.googleapis.com/auth/adwords',include_granted_scopes:'true',prompt:'select_account',state:st}).toString();
 };
+(function(){
+  var h=new URLSearchParams(location.hash.replace(/^#/,'')),q=new URLSearchParams(location.search);
+  var err=h.get('error')||q.get('error');
+  if(err){history.replaceState(null,'',location.pathname);show(err==='access_denied'?'你在 Google 登入頁按了「取消」或沒有權限，請再按一次「用公司帳號登入」並按「允許」。':'登入沒有完成：'+err,'err');return}
+  var t=h.get('access_token');
+  if(t){var ok=true;try{var st=sessionStorage.getItem('ads_oauth_state');if(st&&h.get('state')!==st)ok=false}catch(e){}
+    history.replaceState(null,'',location.pathname);
+    if(!ok){show('登入資料對不上，請再按一次「用公司帳號登入」。','err');return}
+    var exp=Date.now()+(Number(h.get('expires_in')||3600)-60)*1000;try{sessionStorage.setItem('ads_token',JSON.stringify({t:t,exp:exp}))}catch(e){}
+  }else{try{var sv=JSON.parse(sessionStorage.getItem('ads_token')||'null');if(sv&&sv.exp>Date.now())t=sv.t}catch(e){}}
+  if(t){token=t;node('who').textContent='已登入（1 小時內有效）';show('');loadAccounts().catch(function(e){show(e.message,'err')})}
+})();
 </script></body></html>
