@@ -202,6 +202,8 @@ node('signin').onclick=function(){
 };
 (function(){
   var h=new URLSearchParams(location.hash.replace(/^#/,'')),q=new URLSearchParams(location.search);
+  // GTM 檢查器（gtm.html）借用這裡登入，登入後轉回去
+  if((h.get('state')||q.get('state')||'').indexOf('gtm_')===0){location.replace('gtm.html'+location.search+location.hash);return}
   var err=h.get('error')||q.get('error');
   if(err){history.replaceState(null,'',location.pathname);show(err==='access_denied'?'你在 Google 登入頁按了「取消」或沒有權限，請再按一次「用公司帳號登入」並按「允許」。':'登入沒有完成：'+err,'err');return}
   var t=h.get('access_token');
