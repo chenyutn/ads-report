@@ -34,8 +34,8 @@ tr.bad td.r{border-left-color:#d6453b;background:#fdefed}tr.mid td.r{border-left
 </div>
 
 <section id="bmBox" class="bmcard" hidden><h2 id="bmTitle"></h2><div id="bmWhy"></div>
-<details id="bmHow" open style="margin-top:8px"><summary>第一次用，或書籤不見了：先把書籤放好</summary><p style="margin:8px 0">把 <a id="bm" class="btn primary bm" href="#">🔎 追蹤碼檢查 3</a> <b>按住拖到</b>瀏覽器上面的書籤列。<span class="muted">看不到書籤列？按 Ctrl＋Shift＋B（Mac 是 ⌘＋Shift＋B）。</span></p></details>
-<ol><li>按下面的「打開」，到新分頁按書籤列的「🔎 追蹤碼檢查 3」。</li><li>讓新分頁留在最前面，查完結果會自動回到這裡。<span class="muted">有裝擋廣告的外掛，請先在那個網站關掉，不然會誤判成沒有。</span></li></ol>
+<details id="bmHow" open style="margin-top:8px"><summary>第一次用，或書籤不見了：先把書籤放好</summary><p style="margin:8px 0">把 <a id="bm" class="btn primary bm" href="#">🔎 查這個網站的追蹤碼</a> <b>按住拖到</b>瀏覽器上面的書籤列。<span class="muted">看不到書籤列？按 Ctrl＋Shift＋B（Mac 是 ⌘＋Shift＋B）。</span></p></details>
+<ol><li>按下面的「打開」，到新分頁按書籤列的「🔎 查這個網站的追蹤碼」。<span class="muted">之前放的是「追蹤碼檢查 3」也可以用，不用重拖。</span></li><li>讓新分頁留在最前面，查完結果會自動回到這裡。<span class="muted">有裝擋廣告的外掛，請先在那個網站關掉，不然會誤判成沒有。</span></li></ol>
 <div id="sites"></div></section>
 
 <section id="resBox" class="res" hidden><div class="head"><h2>檢查結果</h2><div id="sum"></div><button id="more" hidden></button><button id="retry" hidden>請 Google 再查一次剩下的</button><button id="xlsx">下載 Excel</button></div>
@@ -205,7 +205,7 @@ function renderSites(){var m={},b=0;plan().forEach(function(i){var o=m[i.x.host]
     d.querySelector('.nt').textContent=conns[h]?(o.o?'🔗 已連上，正在一起檢查':'✅ 查完了'):note[h]||''})}
 $('sites').onclick=function(e){var d=e.target.closest('.site');if(!d)return;var h=d.dataset.h,l=plan().filter(function(i){return i.x.host===h&&!i.fin&&i.st!=='app'});
   if('copy' in e.target.dataset){navigator.clipboard.writeText('要檢查：'+want.map(function(w){return w.t.toUpperCase()+'='+w.ids.join(',')}).join('; ')+'\n'+l.map(function(i){return i.url}).join('\n')).then(function(){e.target.textContent='已複製'});return}
-  if(!('open' in e.target.dataset))return;var w=window.open((l[0]||{url:'https://'+h+'/'}).url,'_blank');if(w)wins.push(w);note[h]=w?'請到新分頁，按書籤列的「🔎 追蹤碼檢查 3」':'瀏覽器擋住了新視窗，請允許後再按一次';render()};
+  if(!('open' in e.target.dataset))return;var w=window.open((l[0]||{url:'https://'+h+'/'}).url,'_blank');if(w)wins.push(w);note[h]=w?'請到新分頁，按書籤列的「🔎 查這個網站的追蹤碼」':'瀏覽器擋住了新視窗，請允許後再按一次';render()};
 $('bm').href='javascript:'+encodeURIComponent(BM);$('bm').onclick=function(e){e.preventDefault();alert('不是用點的喔！\n請按住這個按鈕，拖到瀏覽器上面的書籤列。')};
 try{if(localStorage.getItem('gtmck_bm3'))$('bmHow').open=false}catch(e){}
 
