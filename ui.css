@@ -1,0 +1,40 @@
+/* 兩頁共用的樣式。顏色規則和 dashboard 一致：淺黃＝要你填，白＝好了 */
+:root{--ink:#1e2235;--sub:#5b6178;--line:#d9dce6;--page:#f2f3f7;--act:#2b3a8c;--act-d:#1f2b6e;--act-l:#e9ecf9;--fill:#fff4c2;--fill-l:#d9b93a;--bad:#b3261e;--good:#1b7340}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.65 "Noto Sans TC","Microsoft JhengHei UI","PingFang TC",system-ui,sans-serif}
+a{color:var(--act)}button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #8c9be8;outline-offset:2px}
+button,.btn{display:inline-block;padding:7px 14px;border:1px solid #b9bed0;border-radius:6px;background:#fff;cursor:pointer;text-decoration:none;color:var(--ink)}
+button:hover,.btn:hover{border-color:var(--act);color:var(--act)}
+button.primary,.btn.primary{background:var(--act);border-color:var(--act);color:#fff;font-weight:700}button.primary:hover{background:var(--act-d);color:#fff}
+button.big{padding:11px 28px;font-size:17px}button.link{border:0;background:none;padding:2px 4px;color:var(--act);text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=search],input[type=date],select,textarea{padding:7px 10px;border:1px solid #b9bed0;border-radius:6px;background:#fff;max-width:100%}
+input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(--act);vertical-align:-3px;margin:0 6px 0 0;flex:none}
+.muted{color:var(--sub);font-size:13.5px}.err{color:var(--bad);white-space:pre-wrap}.ok{color:var(--good)}.part{white-space:pre-wrap}
+/* 頂端 */
+.top{background:var(--ink);color:#fff}.top .in{max-width:1120px;margin:auto;padding:0 20px;display:flex;align-items:stretch;flex-wrap:wrap;gap:0 28px;min-height:54px}
+.top nav{display:flex;gap:4px}.top nav a{display:flex;align-items:center;padding:10px 18px;color:#c9cde0;text-decoration:none;font-size:16px;font-weight:700;border-bottom:4px solid transparent;border-top:4px solid transparent}
+.top nav a:hover{color:#fff}.top nav a.on{color:#fff;border-bottom-color:#f3cf4b}
+.who{margin-left:auto;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:13.5px;color:#c9cde0;padding:8px 0}.who button{padding:3px 10px;background:none;border-color:#6b7192;color:#fff;font-size:13.5px}
+main{max-width:1120px;margin:auto;padding:26px 20px 40px}h1{font-size:25px;line-height:1.35;margin:0 0 2px}h2{font-size:18px;margin:0 0 8px}.lead{margin:0 0 18px;color:var(--sub)}
+/* 設定表：左邊問題、右邊回答 */
+.sheet{background:#fff;border:1px solid var(--line);border-radius:10px}.row{display:grid;grid-template-columns:208px minmax(0,1fr);border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}
+.q{padding:18px;border-right:1px solid var(--line);font-weight:700;font-size:16.5px;line-height:1.45}.q small{display:block;font-weight:400;font-size:13.5px;color:var(--sub);margin-top:4px}
+.row:first-child .q{border-radius:9px 0 0 0}.row:last-child .q{border-radius:0 0 0 9px}.row.todo .q{background:var(--fill);box-shadow:inset 5px 0 var(--fill-l)}
+.a{padding:16px 18px;min-width:0}.row.flash .q{animation:fl .5s 3}@keyframes fl{50%{background:#ffdf5e}}
+/* 品牌選單 */
+.pk-top{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.pk-top input{width:280px}
+.pk-list{border:1px solid var(--line);border-radius:6px;max-height:268px;overflow:auto}.g{display:flex;align-items:center;border-top:1px solid #eceef4}.g:first-child{border-top:0}.g.on{background:var(--act-l)}
+.g label{flex:1;padding:8px 12px;cursor:pointer;min-width:0}.g button{margin-right:8px;font-size:13.5px;white-space:nowrap}.kids{padding:2px 12px 10px 36px;border-top:1px dashed var(--line)}.kids label{display:block;padding:3px 0;cursor:pointer}
+/* 選項 */
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:8px}.opt{display:flex;border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;line-height:1.45}.opt:hover{border-color:var(--act)}.opt:has(:checked){border-color:var(--act);background:var(--act-l);box-shadow:inset 0 0 0 1px var(--act)}
+.opt input{margin-top:3px}.opt span{min-width:0;flex:1}.opt small{display:block;color:var(--sub);font-size:13px}.opt input[type=text]{width:100%;margin:6px 0 0;padding:5px 8px;font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button.on,.seg label:has(:checked){background:var(--act);border-color:var(--act);color:#fff}.seg label{padding:5px 13px;border:1px solid #b9bed0;border-radius:6px;cursor:pointer}.seg label input{position:absolute;opacity:0;width:1px;height:1px}.seg label:has(:focus-visible){outline:3px solid #8c9be8;outline-offset:2px}
+details>summary{cursor:pointer;color:var(--act)}
+/* 底部固定列：一句話說明會做什麼，旁邊就是按鈕 */
+.dock{position:sticky;bottom:0;z-index:5;margin-top:16px;background:#fff;border:2px solid var(--act);border-radius:10px;padding:13px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;align-items:center;box-shadow:0 -10px 22px -14px rgba(30,34,53,.45)}
+.dock mark{background:none;color:var(--act);font-weight:700}.dock mark.no{background:var(--fill);color:var(--ink);padding:1px 6px;border-radius:4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.dock #plan{font-size:16px;line-height:1.55}.dock .full{grid-column:1/-1}.dock #status{max-height:170px;overflow:auto}.dock #status:empty{display:none}.prog{height:8px;background:#e4e6ee;border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--act);transition:width .3s}
+@media(max-width:760px){.row{grid-template-columns:1fr}.q{border-right:0;padding:12px 16px}.row:first-child .q{border-radius:9px 9px 0 0}.row:last-child .q{border-radius:0}.a{padding:12px 16px 16px}.dock{grid-template-columns:1fr}.dock button.big{width:100%}.who{margin-left:0}main{padding:18px 12px 30px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

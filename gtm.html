@@ -1,85 +1,58 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>追蹤碼檢查器（GTM／GA4／Google Ads／Floodlight／Meta／LINE）</title>
+<title>追蹤碼檢查｜Google Ads 工具</title>
+<link rel="stylesheet" href="ui.css?v=4">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <style>
-body{font:16px/1.6 system-ui,"Noto Sans TC",sans-serif;max-width:1400px;margin:28px auto;padding:0 18px;color:#202124}
-h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:0 0 8px}
-section{border:1px solid #dadce0;border-radius:12px;padding:14px 18px;margin:14px 0}
-section.off{opacity:.45}
-button,.btn{padding:7px 14px;margin:3px 6px 3px 0;border:1px solid #c6c9ce;border-radius:8px;background:#fff;color:#202124;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}
-button.primary{background:#1a73e8;color:#fff;border-color:#1a73e8}button.big{font-size:18px;padding:10px 26px}
-button:disabled{opacity:.45;cursor:default}
-input[type=text],select,textarea{padding:7px 9px;border:1px solid #c6c9ce;border-radius:6px;font:inherit;box-sizing:border-box;max-width:100%}
-.muted{color:#5f6368;font-size:14px}.err{color:#c5221f;white-space:pre-wrap}.ok{color:#188038}
-summary{cursor:pointer}#accts label{display:block}#accts{max-height:260px;overflow:auto;margin-top:6px}
-#bar{height:10px;background:#e8eaed;border-radius:5px;overflow:hidden;margin:10px 0}#bar i{display:block;height:100%;width:0;background:#1a73e8}
-.sum span{display:inline-block;margin:0 14px 6px 0;font-weight:600}
-.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #e3e5e8;padding:7px 8px;text-align:left;vertical-align:top}
-th{background:#f1f3f4;white-space:nowrap}td.u{word-break:break-all;min-width:190px}td.n{text-align:right;white-space:nowrap}td.r{min-width:130px}
-tr.bad{background:#fce8e6}tr.mid{background:#fef7e0}
-.bmcard{border:2px solid #f9ab00;background:#fffdf5}.bm{background:#1a73e8;color:#fff;border-color:#1a73e8;cursor:grab;font-weight:700}
-#sites{display:flex;flex-direction:column}.site{border-top:1px solid #f1e3bd;padding:8px 0}
-[hidden]{display:none!important}
-.want{display:flex;align-items:center;gap:10px;margin:5px 0;flex-wrap:wrap}.want label{width:260px}.want input[type=text]{width:340px}td.t{font-size:12.5px;min-width:88px;padding:7px 5px}td.t b{font-weight:400;white-space:nowrap}
-.tabs{display:flex;gap:4px;border-bottom:2px solid #dadce0;margin:0 0 16px}.tabs a{padding:8px 16px;border-radius:8px 8px 0 0;text-decoration:none;color:#5f6368;font-weight:600;margin-bottom:-2px;border-bottom:3px solid transparent}.tabs a:hover{background:#f1f3f4}.tabs a.on{color:#1a73e8;border-bottom-color:#1a73e8}
-</style></head><body>
-<nav class="tabs"><a href="./">📊 報表下載</a><a class="on" aria-current="page" href="gtm.html">🔎 追蹤碼檢查</a></nav>
-<h1>🔎 追蹤碼檢查器</h1>
-<p class="muted">自動找出近 7 天有花費的 Google Ads 廣告頁面，逐頁檢查有沒有裝 GTM、GA4、Google Ads、Floodlight、Meta Pixel、LINE Tag。只會讀取，不會改廣告或網站。</p>
+.opt label{cursor:pointer;display:block}.opt:not(:has(:checked)) input[type=text]{display:none}
+.bmcard{background:var(--fill);border-left:5px solid var(--fill-l);border-radius:0 10px 10px 0;padding:16px 20px;margin-top:16px}.bmcard ol{margin:10px 0;padding-left:22px}.bmcard li{margin:5px 0}.bm{cursor:grab;touch-action:none}
+#sites{display:flex;flex-direction:column}.site{border-top:1px solid #e3cd7a;padding:10px 0;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
+.res{margin-top:22px;width:min(1400px,100vw - 40px);margin-left:50%;transform:translateX(-50%)}.res .head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.res h2{margin:0 10px 0 0}
+#sum{display:flex;gap:6px;flex-wrap:wrap;flex:1}#sum button{padding:5px 12px;font-size:14.5px}#sum button.on{background:var(--ink);border-color:var(--ink);color:#fff}#warn{margin:0 0 10px}
+.wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}tr:last-child td{border-bottom:0}
+th{white-space:nowrap;color:var(--sub);font-size:13.5px}td.r{min-width:138px;font-weight:700;border-left:5px solid transparent}td.r .muted{font-weight:400}td.u{word-break:break-all;min-width:190px}td.n{text-align:right;white-space:nowrap}td.t{font-size:12.5px;min-width:88px;padding:9px 5px}td.t b{font-weight:400;white-space:nowrap}
+tr.bad td.r{border-left-color:#d6453b;background:#fdefed}tr.mid td.r{border-left-color:var(--fill-l);background:#fff9e0}
+#help{margin-top:18px}#help li{margin:3px 0}
+</style></head><body data-page="gtm">
+<header class="top"><div class="in"><nav aria-label="工具"><a href="./">報表下載</a><a class="on" aria-current="page" href="gtm.html">追蹤碼檢查</a></nav><div id="who" class="who"></div></div></header>
+<main>
+<h1>檢查廣告頁面有沒有裝追蹤碼</h1>
+<p class="lead">自動找出近 7 天有花費的廣告頁面，逐頁打開檢查。只會看，不會改廣告或網站。</p>
+<div class="sheet" id="sheet">
+<section class="row todo" id="r_brand"><div class="q">1. 查哪些頁面？<small id="srcTip">近 7 天有花費的廣告頁面</small></div><div class="a">
+<div class="seg" style="margin-bottom:12px"><label><input type="radio" name="src" value="ads" checked>從 Google Ads 找</label><label><input type="radio" name="src" value="paste">自己貼網址（不用登入）</label></div>
+<div id="picker"></div><textarea id="paste" rows="6" style="width:100%" placeholder="一行貼一個網址" aria-label="要檢查的網址" hidden></textarea></div></section>
+<section class="row" id="r_want"><div class="q">2. 每一頁一定要有什麼？<small>打勾的，沒裝就會標 ❌。沒打勾的也會列出來</small></div><div class="a"><div class="opts">
+<div class="opt"><input type="checkbox" id="c_gtm" checked><span><label for="c_gtm"><b>GTM</b><small>Google 代碼管理工具</small></label><input type="text" id="i_gtm" aria-label="GTM 編號" placeholder="可不填，如 GTM-NBTQTS" autocomplete="off" spellcheck="false"></span></div>
+<div class="opt"><input type="checkbox" id="c_ga4"><span><label for="c_ga4"><b>GA4</b><small>網站分析</small></label><input type="text" id="i_ga4" aria-label="GA4 編號" placeholder="可不填，如 G-ABCD123456" autocomplete="off" spellcheck="false"></span></div>
+<div class="opt"><input type="checkbox" id="c_ads"><span><label for="c_ads"><b>Google Ads 轉換代碼</b><small>不是帳戶編號</small></label><input type="text" id="i_ads" aria-label="Google Ads 轉換代碼 編號" placeholder="可不填，如 AW-123456789" autocomplete="off" spellcheck="false"></span></div>
+<div class="opt"><input type="checkbox" id="c_dc"><span><label for="c_dc"><b>Floodlight</b><small>DV360、CM360 用的</small></label><input type="text" id="i_dc" aria-label="Floodlight 編號" placeholder="可不填，如 DC-1234567" autocomplete="off" spellcheck="false"></span></div>
+<div class="opt"><input type="checkbox" id="c_meta"><span><label for="c_meta"><b>Meta Pixel</b><small>Facebook、IG 廣告</small></label><input type="text" id="i_meta" aria-label="Meta Pixel 編號" placeholder="可不填，一串數字編號" autocomplete="off" spellcheck="false"></span></div>
+<div class="opt"><input type="checkbox" id="c_line"><span><label for="c_line"><b>LINE Tag</b><small>LINE 廣告</small></label><input type="text" id="i_line" aria-label="LINE Tag 編號" placeholder="可不填，一長串編號" autocomplete="off" spellcheck="false"></span></div>
+</div><p class="muted" style="margin:8px 0 0">編號不填，代表有裝任何一個就算。要指定多個，用逗號分開。Floodlight 可以指定到活動，例如 DC-1234567/群組/活動。</p></div></section>
+</div>
 
-<section id="s1"><h2>① 登入</h2>
-<button id="signin" class="primary">用公司帳號登入 Google Ads</button> <span id="who" class="muted">還沒登入</span> <button id="signout" hidden>登出</button>
-<div class="muted">登入一次可用 7 天，和「報表下載」共用。登入憑證由工具管理者的 Google 帳號代為保管，按「登出」會立刻刪除。</div></section>
-
-<section id="s2" class="off"><h2>② 選品牌</h2>
-<select id="mcc" disabled style="min-width:360px"><option>登入後會自動載入</option></select>
-<details id="acctBox" hidden><summary class="muted">只想查部分帳戶？<span id="acctN"></span></summary><button id="aAll">全選</button><button id="aNone">全部取消</button><div id="accts"></div></details></section>
-
-<section id="s3"><h2>③ 要檢查什麼？</h2>
-<div class="want"><label><input type="checkbox" id="c_gtm" checked> GTM</label><input type="text" id="i_gtm" placeholder="例如 GTM-NBTQTS（可留空）" autocomplete="off" spellcheck="false"></div>
-<div class="want"><label><input type="checkbox" id="c_ga4"> GA4</label><input type="text" id="i_ga4" placeholder="例如 G-ABCD123456（可留空）" autocomplete="off" spellcheck="false"></div>
-<div class="want"><label><input type="checkbox" id="c_ads"> Google Ads 轉換代碼</label><input type="text" id="i_ads" placeholder="例如 AW-123456789（可留空）" autocomplete="off" spellcheck="false"></div>
-<div class="want"><label><input type="checkbox" id="c_dc"> Floodlight（DV360／CM360）</label><input type="text" id="i_dc" placeholder="例如 DC-1234567 或 DC-1234567/群組/活動" autocomplete="off" spellcheck="false"></div>
-<div class="want"><label><input type="checkbox" id="c_meta"> Meta Pixel</label><input type="text" id="i_meta" placeholder="一串數字（可留空）" autocomplete="off" spellcheck="false"></div>
-<div class="want"><label><input type="checkbox" id="c_line"> LINE Tag</label><input type="text" id="i_line" placeholder="一長串英文數字（可留空）" autocomplete="off" spellcheck="false"></div>
-<div class="muted"><b>打勾＝這一頁一定要有</b>，沒有就標 ❌。編號留空＝有裝任何一個就算；要指定就填編號，多個用逗號分開。<br>沒打勾的也會一起列出來給你看，只是不會標 ❌。</div></section>
-
-<section id="s4"><h2>④ 開始</h2>
-<button id="go" class="primary big" disabled>開始檢查</button><button id="stop" hidden>停止</button>
-<div id="limitBox" hidden style="margin-top:8px"></div>
-<div id="bar" hidden><i></i></div><div id="status" class="muted" aria-live="polite"></div></section>
-
-<section id="bmBox" class="bmcard" hidden><h2 id="bmTitle"></h2>
-<p id="bmWhy" style="margin:4px 0"></p>
-<details id="bmHow" open><summary><b>第一次用？先把按鈕拖到書籤列（只要做一次）</b></summary>
-<p style="margin:6px 0">按住這個按鈕，<b>拖到</b>瀏覽器上面的書籤列 → <a id="bm" class="btn bm" href="#">🔎 追蹤碼檢查 3</a><span class="muted"> 看不到書籤列？按 Ctrl＋Shift＋B（Mac 是 ⌘＋Shift＋B）。</span></p></details>
-<p style="margin:6px 0"><b>1.</b> 按下面的「打開」　<b>2.</b> 到了新分頁，按書籤列的「🔎 追蹤碼檢查 3」　<b>3.</b> 讓那一頁留在最前面，結果會自動回到這裡。<br><span class="muted">有裝擋廣告的外掛，請先在那個網站關掉，不然會被誤判成沒有。</span></p>
+<section id="bmBox" class="bmcard" hidden><h2 id="bmTitle"></h2><div id="bmWhy"></div>
+<details id="bmHow" open style="margin-top:8px"><summary>第一次用，或書籤不見了：先把書籤放好</summary><p style="margin:8px 0">把 <a id="bm" class="btn primary bm" href="#">🔎 追蹤碼檢查 3</a> <b>按住拖到</b>瀏覽器上面的書籤列。<span class="muted">看不到書籤列？按 Ctrl＋Shift＋B（Mac 是 ⌘＋Shift＋B）。</span></p></details>
+<ol><li>按下面的「打開」，到新分頁按書籤列的「🔎 追蹤碼檢查 3」。</li><li>讓新分頁留在最前面，查完結果會自動回到這裡。<span class="muted">有裝擋廣告的外掛，請先在那個網站關掉，不然會誤判成沒有。</span></li></ol>
 <div id="sites"></div></section>
 
-<section id="resBox" hidden><h2>檢查結果</h2>
-<div id="sum" class="sum"></div>
-<button id="xlsx" class="primary">下載 Excel</button><button id="more" hidden></button><button id="retry" hidden>不用書籤，請 Google 再查一次剩下的</button>
-<div class="wrap"><table><thead><tr><th>結果</th><th>網頁</th><th>花費（近 7 天）</th><th>帳戶／廣告活動</th><th>GTM</th><th>GA4</th><th>Google Ads</th><th>Floodlight</th><th>Meta Pixel</th><th>LINE Tag</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section id="resBox" class="res" hidden><div class="head"><h2>檢查結果</h2><div id="sum"></div><button id="more" hidden></button><button id="retry" hidden>請 Google 再查一次剩下的</button><button id="xlsx">下載 Excel</button></div>
+<div id="warn"></div><div class="wrap"><table><thead><tr><th>結果</th><th>網頁</th><th>花費（近 7 天）</th><th>帳戶／廣告活動</th><th>GTM</th><th>GA4</th><th>Google Ads</th><th>Floodlight</th><th>Meta Pixel</th><th>LINE Tag</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 
-<section><details><summary><b>不想登入？自己貼網址檢查</b></summary>
-<textarea id="paste" rows="5" style="width:100%;margin-top:8px" placeholder="一行一個網址"></textarea><button id="goPaste">檢查這些網址</button></details></section>
-
-<section><details><summary><b>結果是什麼意思？</b></summary><ul>
+<details id="help"><summary>結果是什麼意思？什麼時候會看錯？</summary><ul>
 <li>✅ <b>都有</b>：你打勾的追蹤碼都有載入。</li>
 <li>❌ <b>缺…</b>：查了兩次都沒有看到這個追蹤碼。請先人工打開頁面確認一次，再請網站團隊處理。</li>
 <li>🚫 <b>網頁打不開</b>：頁面不存在或已下架，廣告可能把人帶到壞掉的頁面，請優先處理。</li>
 <li>📌 <b>等書籤檢查</b>：網站擋住 Google，或頁面太慢 Google 查不完，<b>不代表沒有裝</b>。按一次書籤就會接著查。</li>
 <li>❓ <b>要人工看</b>：書籤也沒辦法判斷，<b>不代表沒有裝</b>。</li></ul>
 <b>可能會看錯的情況</b><ul><li>網站要先按「同意 Cookie」才載入追蹤碼。</li><li>要登入才能看的頁面。</li><li>滑動或點擊後才載入追蹤碼的頁面。</li><li>花費寫「活動共 $…」：Google 只提供整個活動的花費，沒有分到每一頁。</li><li>同一頁只查一次，網址「?」後面不同會當成同一頁。</li><li>只透過伺服器回傳的資料（例如 Meta 轉換 API）從網頁上看不到。</li></ul>
-<b>小提醒</b><ul><li>Google Ads 和 Floodlight 看到的如果只有 AW-／DC- 編號，代表基本代碼有裝；後面有接「/…」的，是這一頁打開時就送出的轉換或活動。按按鈕、送出表單後才觸發的，在這裡看不到。</li><li>「有」代表追蹤碼有載入，<b>不代表</b>購買、名單這些事件都設定正確。</li><li>檢查時會真的打開頁面，網站的 GA4 可能會多幾次瀏覽，打開就觸發的 Floodlight 或轉換代碼也會多送幾次。</li><li>可以很多人同時用，結果只會在各自的瀏覽器裡。但 Google 檢查的額度是大家共用，人多時會排隊變慢，用書籤就不受影響。</li><li>網址會交給 Google 的 PageSpeed Insights 檢查；廣告資料只在你的瀏覽器裡處理，不會存到別的地方。</li></ul></details></section>
-
+<b>小提醒</b><ul><li>Google Ads 和 Floodlight 看到的如果只有 AW-／DC- 編號，代表基本代碼有裝；後面有接「/…」的，是這一頁打開時就送出的轉換或活動。按按鈕、送出表單後才觸發的，在這裡看不到。</li><li>「有」代表追蹤碼有載入，<b>不代表</b>購買、名單這些事件都設定正確。</li><li>檢查時會真的打開頁面，網站的 GA4 可能會多幾次瀏覽，打開就觸發的 Floodlight 或轉換代碼也會多送幾次。</li><li>可以很多人同時用，結果只會在各自的瀏覽器裡。但 Google 檢查的額度是大家共用，人多時會排隊變慢，用書籤就不受影響。</li><li>網址會交給 Google 的 PageSpeed Insights 檢查；廣告資料只在你的瀏覽器裡處理，不會存到別的地方。</li></ul></details>
+<div class="dock"><div id="plan"></div><div><button id="edit" class="big" hidden>改設定</button> <button id="go" class="primary big">開始檢查</button><button id="stop" class="big" hidden>停止</button></div><div id="limitBox" class="full" hidden></div><div id="bar" class="full prog" hidden><i></i></div><div id="status" class="full muted" aria-live="polite"></div></div>
+</main>
+<script src="common.js?v=4"></script>
 <script>
-var CLIENT_ID='685479749051-0qvlmm3dnlj9q6otvf91kj0rrm31o51s.apps.googleusercontent.com';
-/* 登入服務（Apps Script）：和 index.html 共用，保管長期鑰匙，讓登入一次可用 7 天。ads_sess／ads_tok 的格式兩頁要一致 */
-var BACKEND='https://script.google.com/macros/s/AKfycbzESTIq9-CKoDsu3UbSOMT359sQLWa-yjKX31E5T0X0x9b6opn1G33ralalFVclumYW/exec',SESS_KEY='ads_sess',TOK_KEY='ads_tok',tokenExp=0,REDIRECT=location.origin+location.pathname.replace(/[^\/]*$/,'');
-var ADS='https://googleads.googleapis.com/v26/';
 /* 這把金鑰只能從 chenyutn.github.io 使用，而且只能呼叫 PageSpeed Insights */
 var PSI='https://www.googleapis.com/pagespeedonline/v5/runPagespeed',PSI_KEY='AIzaSyDJm-h5jy5t8rRGrxsFL3BerBDaVN8fsAA';
 /* 同時請 Google 查幾頁；SOFT 後書籤可以接手，HARD 後不再等 */
@@ -88,32 +61,7 @@ var BM="!function(){var t=\"https://chenyutn.github.io\",e=location.host,n={gtm:
 /* 四種追蹤碼怎麼認：[在連線網址裡找的規則, 編號格式]。以後要加新的，只要加在這裡和 NAME */
 var PAT={"gtm": {"r": [["[?&]id=([A-Z0-9,-]+)", "$1"]], "id": "^GTM-[A-Z0-9]{4,}$"}, "ga4": {"r": [["[?&]t?id=([A-Z0-9,-]+)", "$1"]], "id": "^G-[A-Z0-9]{6,}$"}, "ads": {"r": [["[?&]t?id=([A-Z0-9,-]+)", "$1"], ["/(?:pagead|ccm|rmkt)/(?:conversion|1p-conversion|viewthroughconversion|1p-user-list|collect)/(\\d{6,})", "AW-$1"], ["/(?:pagead|ccm|rmkt)/(?:conversion|1p-conversion|viewthroughconversion|1p-user-list|collect)/(\\d{6,})/?\\?(?:[^#]*&)?label=([\\w-]+)", "AW-$1/$2"]], "id": "^AW-\\d{6,}(/[\\w-]+)?$"}, "dc": {"r": [["[?&]t?id=([A-Z0-9,-]+)", "$1"], ["(?:doubleclick\\.net|google\\.[a-z.]+)/[^?#]*?[;/]src=(\\d{5,})", "DC-$1"], ["(?:doubleclick\\.net|google\\.[a-z.]+)/[^?#]*?[;/]src=(\\d{5,});type=([^;?&/]+);cat=([^;?&/]+)", "DC-$1/$2/$3"]], "id": "^DC-\\d{5,}(/[^/]+/[^/]+)?$"}, "meta": {"r": [["facebook\\.(?:net|com)/signals/config/(\\d+)", "$1"], ["facebook\\.com/tr/?\\?(?:[^#]*&)?id=(\\d+)", "$1"]], "id": "^\\d{8,20}$"}, "line": {"r": [["tr\\.line\\.me/[^#]*[?&]t_id=([0-9a-f-]{36})", "$1"]], "id": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"}};
 var NAME={gtm:'GTM',ga4:'GA4',ads:'Google Ads',dc:'Floodlight',meta:'Meta Pixel',line:'LINE Tag'},TYPES=Object.keys(NAME);
-var $=function(id){return document.getElementById(id)},token='',groups=[],items=[],busy=false,stopped=false,want=[],warns=[];
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function say(t,c){$('status').textContent=t;$('status').className=c||'muted'}
-function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
-async function pool(list,n,fn){var i=0;await Promise.all(Array.from({length:Math.min(n,list.length)},async function(){while(i<list.length&&!stopped)await fn(list[i++])}))}
-
-/* ---------- Google Ads ---------- */
-async function ads(path,body,mgr,again){await ensureToken();var used=token,h={Authorization:'Bearer '+token};if(body)h['Content-Type']='application/json';if(mgr)h['login-customer-id']=String(mgr);
-  var r=await fetch(ADS+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined}),t=await r.text(),j=null;try{j=JSON.parse(t)}catch(e){}
-  if(r.status===401&&!again){if(token===used){tokenExp=0;ls(TOK_KEY,null)}return ads(path,body,mgr,true)}
-  if(!r.ok){if(r.status===401)relogin();var e=((Array.isArray(j)?j[0]:j)||{}).error||{};var d=(e.details||[]).flatMap(function(x){return x.errors||[]}).map(function(x){return x.message})[0]||e.message||t.slice(0,150);throw new Error('（'+r.status+'）'+d)}
-  return j}
-async function search(id,mgr,q){return((await ads('customers/'+id+'/googleAds:searchStream',{query:q},mgr))||[]).flatMap(function(x){return x.results||[]})}
-async function loadGroups(){
-  showWho('　正在載入你看得到的帳戶…');var ids=((await ads('customers:listAccessibleCustomers')).resourceNames||[]).map(function(x){return x.split('/').pop()}),solo=[],bad=0;groups=[];
-  await pool(ids,5,async function(id){var c;try{c=(await search(id,null,'SELECT customer.id, customer.manager, customer.descriptive_name, customer.status FROM customer LIMIT 1'))[0].customer}catch(e){if(e.login)throw e;bad++;return}
-    if(!c.manager){if(c.status==='ENABLED')solo.push({id:id,mgr:null,name:c.descriptiveName||id});return}
-    try{var k=await search(id,null,"SELECT customer_client.id, customer_client.descriptive_name FROM customer_client WHERE customer_client.manager = FALSE AND customer_client.status = 'ENABLED'");
-      if(k.length)groups.push({id:id,name:c.descriptiveName||id,accts:k.map(function(x){return{id:String(x.customerClient.id),mgr:id,name:x.customerClient.descriptiveName||String(x.customerClient.id)}})})}catch(e){bad++}});
-  groups.sort(function(a,b){return a.name.localeCompare(b.name)});if(solo.length)groups.push({id:'solo',name:'直接給你權限的帳戶',accts:solo});
-  showWho(bad?'　有 '+bad+' 個帳戶讀不到（通常是已停用）':'');
-  var s=$('mcc');s.innerHTML='';if(!groups.length){s.innerHTML='<option>找不到可用的帳戶</option>';return}
-  if(groups.length>1)s.appendChild(new Option('請選擇…',''));groups.forEach(function(g,i){s.appendChild(new Option(g.name+'（'+g.accts.length+' 個帳戶）',i))});s.disabled=false;$('s2').className='';pickGroup()}
-function pickGroup(){var g=groups[$('mcc').value];$('acctBox').hidden=!g||g.accts.length<2;$('accts').innerHTML='';if(g)g.accts.forEach(function(a){var l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=true;c.value=a.id;c.onchange=upd;l.appendChild(c);l.appendChild(document.createTextNode(' '+a.name));$('accts').appendChild(l)});upd()}
-function chosen(){var g=groups[$('mcc').value];if(!g)return[];var on=[].map.call($('accts').querySelectorAll('input:checked'),function(x){return x.value});return g.accts.filter(function(a){return on.indexOf(a.id)>=0})}
-function upd(){var n=chosen().length;$('acctN').textContent='（已選 '+n+' 個）';$('go').disabled=busy||!n;$('goPaste').disabled=busy;$('signin').disabled=busy;$('mcc').disabled=busy||!groups.length}
+var items=[],want=[],warns=[],filt='',mode='ads',ran=false;
 
 /* ---------- 網址 ---------- */
 function ymd(n){var d=new Date(Date.now()-n*864e5),p=function(x){return(x<10?'0':'')+x};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
@@ -134,7 +82,7 @@ async function collect(accts){
         if(miss().length)(await search(a.id,a.mgr,"SELECT campaign.id, asset_group.final_urls FROM asset_group WHERE campaign.id IN ("+miss().join(',')+") AND asset_group.status = 'ENABLED'")).forEach(function(r){(r.assetGroup.finalUrls||[]).forEach(function(u){add(r.campaign.id,u,0,1)})});
         miss().forEach(function(k){warns.push(a.name+'：活動「'+camps[k].name+'」有花費 '+money(camps[k].cost)+'，但找不到它的網址')})}
     }catch(e){if(e.login)throw e;warns.push(a.name+'：讀取失敗，這個帳戶沒有檢查到 '+e.message)}
-    n++;say('正在找有花費的頁面…（'+n+' / '+accts.length+' 個帳戶）')});
+    n++;say('正在找有花費的頁面…（'+n+' / '+accts.length+' 個帳戶）')},true);
   return Object.keys(pages).map(function(k){var p=pages[k],m=mk(p.x,p.cost,Object.keys(p.accts),Object.keys(p.camps));m.cc=p.cc||0;return m}).sort(function(a,b){return spend(b)-spend(a)})}
 /* 有些活動 Google 只給活動花費、不給每頁花費 */
 function spend(i){return i.cost||i.cc||0}
@@ -210,9 +158,9 @@ function tick(){if(!items.length)return;var P_=plan(),left=P_.filter(function(i)
   busy=left>0;$('stop').hidden=!busy;$('bar').hidden=!busy;$('bar').firstChild.style.width=(P_.length?n/P_.length*100:0)+'%';
   if(busy){if(!was){t0=Date.now();base=n}var d=n-base,m=d>=5?Math.ceil((Date.now()-t0)/d*left/60000):0,c=Object.keys(conns).length;
     say('檢查中 '+n+' / '+P_.length+' 頁'+(m?'，大約還要 '+m+' 分鐘':'')+(c?'（Google＋書籤一起查）':'')+(queued?'。現在使用的人比較多，Google 那邊正在排隊':'')+'。不要關掉這一頁。')}
-  else if(was||stopped){var b=P_.filter(function(i){return i.st==='blocked'}).length;say((stopped?'已停止。':'✅ 檢查完成。')+(b?'還有 '+b+' 頁等書籤檢查，請看下面的 📌。':''),'ok')}
-  if(was!==busy)upd();render()}
-function runList(list){if(stopped)items.forEach(function(i){if(i.st==='wait')i.plan=false});stopped=false;list.forEach(function(i){i.plan=true});$('resBox').hidden=false;base=0;t0=Date.now();pump()}
+  else if(was||stopped){var b=P_.filter(function(i){return i.st==='blocked'}).length;say((stopped?'已停止。':'✅ 檢查完成。')+(b?'還有 '+b+' 頁等書籤檢查，請看上面黃色那一塊。':''),'ok')}
+  if(was!==busy)refresh();render()}
+function runList(list){if(stopped)items.forEach(function(i){if(i.st==='wait')i.plan=false});stopped=false;list.forEach(function(i){i.plan=true});$('resBox').hidden=false;ran=true;fold(true);base=0;t0=Date.now();pump()}
 
 /* ---------- 書籤連線 ---------- */
 window.addEventListener('message',function(e){var d=e.data,h;if(!d||typeof d.t!=='string'||wins.indexOf(e.source)<0)return;try{h=new URL(e.origin).host}catch(x){return}
@@ -230,14 +178,18 @@ var LV={no:[0,'❌ 有缺','bad'],dead:[1,'🚫 網頁打不開','bad'],unknown:
 function short(x){return x.length>30&&x.indexOf('/')<0?x.slice(0,8)+'…':x}
 function label(i){if(i.st==='no')return'❌ 缺 '+want.reduce(function(a,w){return a.concat(lack(w,i.g).map(function(x){return x===NAME[w.t]?x:(w.t==='meta'||w.t==='line'?NAME[w.t]+' ':'')+short(x)}))},[]).join('、');if(i.st==='ok'&&!want.length)return'📋 已列出';return LV[i.st][1]}
 function cell(i,t){var g=i.g[t]||[],w=want.filter(function(x){return x.t===t})[0],s=g.filter(function(x){return!g.some(function(y){return y.indexOf(x+'/')===0})}).map(function(x){return'<span title="'+esc(x)+'"><b>'+esc(short(x)).replace(/\//g,'/</b><wbr><b>')+'</b></span>'}).join('<br>');if(i.st!=='ok'&&i.st!=='no'&&i.st!=='unknown')return s;if(!w)return s||'—';var ok=!lack(w,i.g).length;return(ok?'✅':i.st==='no'?'❌':'❓')+(s?'<br>'+s:'')}
-function sorted(){return items.slice().sort(function(a,b){return LV[a.st][0]-LV[b.st][0]||spend(b)-spend(a)})}
+function sorted(all){return items.filter(function(i){return all||!filt||kind(i)===filt}).sort(function(a,b){return LV[a.st][0]-LV[b.st][0]||spend(b)-spend(a)})}
+function kind(i){return i.st==='run'||i.st==='confirm'?'wait':i.st}
 function put(id,h){var e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}}
 function render(){
-  var c={};items.forEach(function(i){c[i.st]=(c[i.st]||0)+1});
-  put('sum',['no','dead','unknown','blocked','ok','app','wait'].filter(function(k){return c[k]}).map(function(k){return'<span>'+esc(k==='ok'&&!want.length?'📋 已列出':LV[k][1])+' '+c[k]+' 頁</span>'}).join('')+(warns.length?'<div class="err">⚠️ 有 '+warns.length+' 個地方沒檢查到：\n'+esc(warns.join('\n'))+'</div>':''));
+  var c={};items.forEach(function(i){c[kind(i)]=(c[kind(i)]||0)+1});
+  if(filt&&!c[filt])filt='';
+  put('sum',['','no','dead','unknown','blocked','ok','app','wait'].filter(function(k){return!k||c[k]}).map(function(k){return'<button data-f="'+k+'" class="'+(filt===k?'on':'')+'" aria-pressed="'+(filt===k)+'">'+esc(!k?'全部':k==='ok'&&!want.length?'📋 已列出':k==='wait'?(busy?'⏳ 還在查':'還沒檢查'):LV[k][1])+' '+(k?c[k]:items.length)+'</button>'}).join(''));
+  put('warn',warns.length?'<div class="err">⚠️ 有 '+warns.length+' 個地方沒檢查到：\n'+esc(warns.join('\n'))+'</div>':'');
   put('rows',sorted().map(function(i){return'<tr class="'+LV[i.st][2]+'"><td class="r">'+esc(label(i))+(i.why?'<div class="muted" style="white-space:normal">'+esc(i.why)+'</div>':'')+'</td><td class="u"><a href="'+esc(i.url)+'" target="_blank" rel="noopener noreferrer">'+esc(i.x.host+i.x.pathname)+'</a></td><td class="n">'+esc(spendText(i))+'</td><td>'+esc(i.accts.join('、'))+'<div class="muted">'+esc(i.camps.slice(0,3).join('、')+(i.camps.length>3?' 等 '+i.camps.length+' 個':''))+'</div></td>'+TYPES.map(function(t){return'<td class="t">'+cell(i,t)+'</td>'}).join('')+'</tr>'}).join(''));
   var rest=rest_().length;$('more').hidden=busy||!rest;$('more').textContent='繼續查剩下的 '+rest+' 頁';
   $('retry').hidden=busy||!again().length;$('xlsx').disabled=!items.length;renderSites()}
+$('sum').onclick=function(e){if(e.target.dataset.f!=null){filt=e.target.dataset.f;render()}};
 function rest_(){return items.filter(function(i){return i.st==='wait'&&(!i.plan||stopped)})}
 function again(){return plan().filter(function(i){return(i.st==='blocked'||i.st==='unknown')&&!(blockedHost[i.x.host]>=2)})}
 /* 每個網站一列。按鈕只建立一次，數字更新時不重建，才不會按到一半消失 */
@@ -259,58 +211,39 @@ try{if(localStorage.getItem('gtmck_bm3'))$('bmHow').open=false}catch(e){}
 
 /* ---------- 按鈕 ---------- */
 function readWant(){want=[];var bad='';TYPES.forEach(function(t){var v=$('i_'+t).value.trim(),p=v?v.split(/[,，、\s]+/).filter(Boolean):[];p=p.map(function(x){x=x.replace(/\+.*$/,'');return t==='line'?x.toLowerCase():t==='ads'||t==='dc'?x.replace(/^(aw|dc)-/i,function(y){return y.toUpperCase()}):x.toUpperCase()});var no=p.filter(function(x){return!new RegExp(PAT[t].id).test(x)});if(no.length&&!bad)bad=NAME[t]+' 編號看起來不對：'+no.join('、')+'。'+(t==='ads'?'要填 AW- 開頭的轉換代碼，不是帳戶編號（123-456-7890）。':t==='dc'?'要填 DC- 開頭的編號。':'請檢查有沒有打錯，或是留空。');if($('c_'+t).checked)want.push({t:t,ids:p.filter(function(x,i){return p.indexOf(x)===i})})});
-  if(bad){say(bad,'err');$('s3').scrollIntoView({behavior:'smooth',block:'center'});return false}saveWant();return true}
+  if(bad){need('r_want',bad);return false}saveWant();return true}
 function saveWant(){try{var o={};TYPES.forEach(function(t){o[t]=[$('c_'+t).checked,$('i_'+t).value]});localStorage.setItem('gtmck_want',JSON.stringify(o))}catch(e){}}
 try{var sw=JSON.parse(localStorage.getItem('gtmck_want')||'null');if(sw)TYPES.forEach(function(t){if(sw[t]){$('c_'+t).checked=!!sw[t][0];$('i_'+t).value=String(sw[t][1]||'')}})}catch(e){}
-TYPES.forEach(function(t){$('i_'+t).oninput=function(){if(this.value.trim())$('c_'+t).checked=true}});
-function reset(){items.forEach(function(i){finish(i,i.st)});items=[];warns=[];blockedHost={};note={};$('sites').innerHTML='';$('limitBox').hidden=true;$('resBox').hidden=true;$('bmBox').hidden=true}
-$('go').onclick=async function(){if(!readWant())return;reset();busy=true;stopped=false;upd();
-  var got;try{got=await collect(chosen())}catch(e){busy=false;upd();say(e.message,'err');return}
-  items=got;busy=false;upd();var todo=items.filter(function(i){return i.st==='wait'});
-  if(!todo.length){if(items.length||warns.length){$('resBox').hidden=false;render()}say(warns.length?'沒有找到可以檢查的頁面，原因請看下面。':'這些帳戶近 7 天沒有花費，所以沒有頁面要檢查。',warns.length?'err':'muted');return}
+TYPES.forEach(function(t){$('i_'+t).oninput=$('c_'+t).onchange=function(){saveWant();refresh()}});
+function reset(){items.forEach(function(i){finish(i,i.st)});items=[];warns=[];blockedHost={};note={};filt='';$('sites').innerHTML='';$('limitBox').hidden=true;$('resBox').hidden=true;$('bmBox').hidden=true}
+/* 開始後把設定收起來，只留一行，結果才看得清楚 */
+function fold(on){$('sheet').hidden=on;refresh()}
+$('edit').onclick=function(){fold(false);window.scrollTo({top:0,behavior:'smooth'})};
+function wantText(){var w=TYPES.filter(function(t){return $('c_'+t).checked}).map(function(t){var v=$('i_'+t).value.trim();return v?(t==='meta'||t==='line'?NAME[t]+' ':'')+v:NAME[t]});return w.length?'一定要有 <mark>'+esc(w.join('、'))+'</mark>':'只列出每一頁裝了什麼，不判斷有沒有缺'}
+function urls(){return $('paste').value.split(/\s*\n\s*/).filter(Boolean)}
+function refresh(){var n=mode==='paste'?urls().length:picked().length;$('r_brand').classList.toggle('todo',!n);
+  $('plan').innerHTML='檢查 '+(mode==='paste'?(n?'<mark>'+n+' 個網址</mark>':'<mark class="no" data-to="r_brand">貼上網址</mark>'):(n?'<mark>'+esc(pickedText())+'</mark>':'<mark class="no" data-to="r_brand">選一個品牌</mark>')+' 近 7 天有花費的頁面')+'，'+wantText();
+  $('go').hidden=busy;$('go').textContent=ran?'重新檢查':'開始檢查';$('edit').hidden=busy||!$('sheet').hidden;$('plan').parentNode.classList.toggle('run',busy)}
+$('plan').onclick=function(e){if(e.target.dataset.to){fold(false);need(e.target.dataset.to,'')}};
+[].forEach.call(document.getElementsByName('src'),function(x){x.onchange=function(){mode=x.value;$('picker').hidden=mode==='paste';$('paste').hidden=mode!=='paste';$('srcTip').textContent=mode==='paste'?'只查你貼的網址，不看花費':'近 7 天有花費的廣告頁面';refresh()}});
+$('paste').oninput=refresh;
+$('go').onclick=function(){if(!readWant()){fold(false);return}mode==='paste'?goPaste():goAds()};
+async function goAds(){if(!session()||!picked().length){fold(false);need('r_brand',session()?'還沒選品牌，請先在第 1 題打勾。':'請先登入再選品牌，或改用「自己貼網址」。');return}
+  reset();busy=true;stopped=false;fold(true);refresh();
+  var got;try{got=await collect(picked())}catch(e){busy=false;fold(false);refresh();say(e.message,'err');return}
+  items=got;busy=false;refresh();var todo=items.filter(function(i){return i.st==='wait'});
+  if(!todo.length){if(items.length||warns.length){$('resBox').hidden=false;render()}say(warns.length?'沒有找到可以檢查的頁面，原因請看上面。':'這些帳戶近 7 天沒有花費，所以沒有頁面要檢查。',warns.length?'err':'muted');return}
   if(todo.length<=60){runList(todo);return}
-  var b=$('limitBox');b.hidden=false;say('');b.innerHTML='<b>找到 '+todo.length+' 個頁面，數量比較多。</b>要查多少？<br><button class="primary" data-n="50">先查花費最高的 50 頁</button><button data-n="0">全部都查（約 '+Math.ceil(todo.length*50/PARALLEL/60)+' 分鐘）</button>';
-  b.onclick=function(e){if(e.target.dataset.n==null)return;b.hidden=true;var n=Number(e.target.dataset.n);runList(n?todo.slice(0,n):todo)}};
-$('goPaste').onclick=function(){if(!readWant())return;var seen={},bad=[],L=$('paste').value.split(/\s*\n\s*/).filter(Boolean),list=[];L.forEach(function(u){var x=clean(/^https?:/i.test(u)?u:'https://'+u);if(!x||x.host.indexOf('.')<0){bad.push(u);return}var k=keyOf(x);if(!seen[k]){seen[k]=1;list.push(mk(x,null))}});
-  if(!list.length){say('沒有看到網址，請一行貼一個。','err');return}reset();items=list;warns=bad.map(function(u){return'看不懂這個網址：'+u});runList(list.filter(function(i){return i.st==='wait'}));$('s4').scrollIntoView({behavior:'smooth'})};
+  var b=$('limitBox');b.hidden=false;say('');b.innerHTML='<b>找到 '+todo.length+' 個頁面，要查多少？</b> <button class="primary" data-n="50">先查花費最高的 50 頁</button> <button data-n="0">全部都查，約 '+Math.ceil(todo.length*50/PARALLEL/60)+' 分鐘</button>';
+  b.onclick=function(e){if(e.target.dataset.n==null)return;b.hidden=true;var n=Number(e.target.dataset.n);runList(n?todo.slice(0,n):todo)}}
+function goPaste(){var seen={},bad=[],list=[];urls().forEach(function(u){var x=clean(/^https?:/i.test(u)?u:'https://'+u);if(!x||x.host.indexOf('.')<0){bad.push(u);return}var k=keyOf(x);if(!seen[k]){seen[k]=1;list.push(mk(x,null))}});
+  if(!list.length){fold(false);need('r_brand','沒有看到網址，請一行貼一個。');return}reset();items=list;warns=bad.map(function(u){return'看不懂這個網址：'+u});runList(list.filter(function(i){return i.st==='wait'}))}
 $('stop').onclick=function(){stopped=true;items.forEach(function(i){if(i.psiRun)i.ctl.abort()});tick()};
 $('more').onclick=function(){runList(rest_().slice(0,50))};
 $('retry').onclick=function(){var l=again();l.forEach(function(i){i.psiDone=i.bmDone=i.psiNo=0;i.why='';i.st='wait'});runList(l)};
-$('mcc').onchange=pickGroup;$('aAll').onclick=$('aNone').onclick=function(e){var on=e.target.id==='aAll';[].forEach.call($('accts').querySelectorAll('input'),function(x){x.checked=on});upd()};
-$('xlsx').onclick=function(){if(!window.XLSX){alert('下載元件還沒載入，請過幾秒再按一次。');return}
-  var a=[['結果','說明','網頁','花費（近 7 天）','帳戶','廣告活動','GTM','GA4','Google Ads','Floodlight','Meta Pixel','LINE Tag','檢查方式']].concat(sorted().map(function(i){return[label(i),i.why,i.url,!i.cost&&i.cc?spendText(i):i.cost==null?'':Math.round(i.cost),i.accts.join('、'),i.camps.join('、')].concat(TYPES.map(function(t){return i.g[t].join(', ')}),[i.bm&&i.fin?'書籤':(i.st==='wait'||i.st==='app'||i.st==='blocked'?'':'自動')])}));
-  warns.forEach(function(w){a.push(['⚠️ 沒檢查到',w])});var ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=[{wch:20},{wch:28},{wch:70},{wch:14},{wch:28},{wch:40},{wch:28},{wch:28},{wch:36},{wch:36},{wch:36},{wch:40},{wch:10}];var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'追蹤碼檢查');XLSX.writeFile(wb,'追蹤碼檢查_'+(want.map(function(w){return NAME[w.t].split(' ')[0]}).join('_')||'全部')+'_'+ymd(0).replace(/-/g,'')+'.xlsx')};
-window.addEventListener('beforeunload',function(e){if(busy){e.preventDefault();e.returnValue=''}});
 
-/* ---------- 登入（和 index.html 同一套：登入一次可用 7 天，登入後由 index.html 轉回這裡） ---------- */
-function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
-async function backend(body){var r=await fetch(BACKEND,{method:'POST',body:JSON.stringify(body)});/* 不加 Content-Type，避免瀏覽器先送預檢 */
-  try{return JSON.parse(await r.text())}catch(e){throw new Error('登入服務沒有回應，請稍後再試。')}}
-function setToken(at,exp){token=at;tokenExp=Date.now()+(Number(exp||3600)-120)*1000;ls(TOK_KEY,{t:token,exp:tokenExp})}
-function session(){var s=ls(SESS_KEY);return s&&s.sid&&s.until>Date.now()?s:null}
-function showWho(more){var s=session(),d=s&&new Date(s.until);$('who').textContent=s?'✅ 已登入 '+(s.email||'')+'（'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' 前免重新登入）'+(more||''):'還沒登入';
-  $('signout').hidden=!s;$('signin').textContent=s?'換帳號登入':'用公司帳號登入 Google Ads';$('signin').className=s?'':'primary'}
-function clearLogin(){ls(SESS_KEY,null);ls(TOK_KEY,null);token='';tokenExp=0;groups=[];$('mcc').innerHTML='<option>登入後會自動載入</option>';$('s2').className='off';pickGroup();showWho()}
-function relogin(msg){clearLogin();var e=new Error(msg||'登入已失效，請重新按「用公司帳號登入」。');e.login=1;throw e}
-var refreshing=null;
-function ensureToken(){if(token&&tokenExp>Date.now())return Promise.resolve();
-  if(!refreshing)refreshing=(async function(){var tk=ls(TOK_KEY);if(tk&&tk.exp>Date.now()){token=tk.t;tokenExp=tk.exp;return}
-    var s=ls(SESS_KEY);if(!s||!s.sid)relogin('請先按「用公司帳號登入」。');if(s.until<=Date.now())relogin('登入已滿 7 天，請重新按「用公司帳號登入」。');
-    var j=await backend({action:'refresh',sid:s.sid});if(!j.ok){if(j.relogin)relogin(j.error);throw new Error(j.error||'更新登入失敗')}setToken(j.access_token,j.expires_in)})().finally(function(){refreshing=null});
-  return refreshing}
-$('signin').onclick=function(){var st='gtm_'+Math.random().toString(36).slice(2),s=ls(SESS_KEY);try{sessionStorage.setItem('ads_oauth_state',st);saveWant()}catch(e){}
-  var p={client_id:CLIENT_ID,redirect_uri:REDIRECT,response_type:'code',scope:'openid email https://www.googleapis.com/auth/adwords',access_type:'offline',prompt:'consent select_account',state:st};if(s&&s.email)p.login_hint=s.email;
-  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(p)};
-$('signout').onclick=async function(){var s=ls(SESS_KEY);try{if(s&&s.sid)await backend({action:'logout',sid:s.sid})}catch(e){}clearLogin();say('已登出，「報表下載」也一起登出了。')};
-(async function(){var h=new URLSearchParams(location.hash.slice(1)),q=new URLSearchParams(location.search),er=q.get('error')||h.get('error'),code=q.get('code');
-  if(er||code)history.replaceState(null,'',location.pathname);upd();
-  try{
-    if(er)say(er==='access_denied'?'你在 Google 登入頁按了「取消」或沒有權限，請再按一次「用公司帳號登入」並按「允許」。':'登入沒有完成：'+er,'err');
-    else if(code){var st='';try{st=sessionStorage.getItem('ads_oauth_state')}catch(e){}if(!st||q.get('state')!==st)throw new Error('登入資料對不上，請再按一次「用公司帳號登入」。');
-      $('who').textContent='登入中…';var j=await backend({action:'exchange',code:code,redirect_uri:REDIRECT});if(!j.ok)throw new Error('登入沒有完成：'+(j.error||''));
-      var old=ls(SESS_KEY);if(old&&old.sid&&old.sid!==j.sid)backend({action:'logout',sid:old.sid}).catch(function(){});
-      ls(SESS_KEY,{sid:j.sid,email:j.email,until:j.until});setToken(j.access_token,j.expires_in)}
-    showWho();if(ls(SESS_KEY)&&!er)await loadGroups();
-  }catch(e){showWho();say(e.message,'err')}
-  upd()})();
+$('xlsx').onclick=function(){if(!window.XLSX){alert('下載元件還沒載入，請過幾秒再按一次。');return}
+  var a=[['結果','說明','網頁','花費（近 7 天）','帳戶','廣告活動','GTM','GA4','Google Ads','Floodlight','Meta Pixel','LINE Tag','檢查方式']].concat(sorted(true).map(function(i){return[label(i),i.why,i.url,!i.cost&&i.cc?spendText(i):i.cost==null?'':Math.round(i.cost),i.accts.join('、'),i.camps.join('、')].concat(TYPES.map(function(t){return i.g[t].join(', ')}),[i.bm&&i.fin?'書籤':(i.st==='wait'||i.st==='app'||i.st==='blocked'?'':'自動')])}));
+  warns.forEach(function(w){a.push(['⚠️ 沒檢查到',w])});var ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=[{wch:20},{wch:28},{wch:70},{wch:14},{wch:28},{wch:40},{wch:28},{wch:28},{wch:36},{wch:36},{wch:36},{wch:40},{wch:10}];var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'追蹤碼檢查');XLSX.writeFile(wb,'追蹤碼檢查_'+(want.map(function(w){return NAME[w.t].split(' ')[0]}).join('_')||'全部')+'_'+ymd(0).replace(/-/g,'')+'.xlsx')};
+refresh();boot();
 </script></body></html>
