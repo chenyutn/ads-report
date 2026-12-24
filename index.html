@@ -20,12 +20,12 @@ label.account{display:block;padding-left:18px}#groups{max-height:340px;overflow:
 pre{white-space:pre-wrap;background:#f6f8fa;border-radius:8px;padding:8px 10px;margin:8px 0;min-height:1.5em}
 </style></head><body>
 <h1>Google Ads 報表下載</h1>
-<p class="muted">用你自己的公司帳號登入，就能下載你有權限的 Google Ads 帳戶報表（xlsx）。資料只在你的瀏覽器裡處理，不會存到別的地方。</p>
+<p class="muted">用你自己的公司帳號登入，就能下載你有權限的 Google Ads 帳戶報表（xlsx）。報表資料只在你的瀏覽器裡處理；登入一次可用 7 天（登入憑證由工具管理者的 Google 帳號代為保管，按「登出」會立刻刪除）。</p>
 
 <section>
 <h2>⓪ 登入</h2>
 <button id="signin" class="primary">用公司帳號登入 Google Ads</button>
-<span id="who" class="muted">尚未登入</span>
+<span id="who" class="muted">尚未登入</span> <button id="signout" style="display:none">登出</button>
 </section>
 
 <section>
@@ -56,6 +56,8 @@ pre{white-space:pre-wrap;background:#f6f8fa;border-radius:8px;padding:8px 10px;m
 
 <script>
 var CLIENT_ID='685479749051-0qvlmm3dnlj9q6otvf91kj0rrm31o51s.apps.googleusercontent.com';
+var BACKEND='https://script.google.com/macros/s/AKfycbzESTIq9-CKoDsu3UbSOMT359sQLWa-yjKX31E5T0X0x9b6opn1G33ralalFVclumYW/exec'; // 登入服務（Apps Script）：保管長期鑰匙，讓登入一次可用 7 天
+var SESS_KEY='ads_sess', TOK_KEY='ads_tok', tokenExp=0;
 var API='https://googleads.googleapis.com/v26/';
 var LEVELS={account:{label:'帳戶',from:'customer',dims:['customer.id','customer.descriptive_name','customer.currency_code']},
  campaign:{label:'活動',from:'campaign',dims:['customer.id','customer.descriptive_name','campaign.id','campaign.name','campaign.advertising_channel_type']},
@@ -86,13 +88,15 @@ function setMyTpls(l){try{localStorage.setItem('adsShareTpls',JSON.stringify(l))
 function allTpls(){return BUILTIN.concat(myTpls())}
 
 /* ---------- Google Ads API ---------- */
-async function api(path,body,manager){
+async function api(path,body,manager,retried){
+  await ensureToken();
   var h={Authorization:'Bearer '+token};
   if(body)h['Content-Type']='application/json';
   if(manager)h['login-customer-id']=String(manager);
   var r=await fetch(API+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
   var t=await r.text(), j; try{j=JSON.parse(t)}catch(e){j=null}
   if(!r.ok){var e0=(Array.isArray(j)?j[0]:j)||{};e0=e0.error||{};var d=(e0.details||[]).flatMap(function(x){return x.errors||[]}).map(function(x){return x.message})[0]||e0.message||t.slice(0,200);
+    if(r.status===401&&!retried){tokenExp=0;return api(path,body,manager,true)}
     if(r.status===401)throw new Error('登入已過期，請重新按「用公司帳號登入」。');throw new Error('Google Ads 回傳錯誤（'+r.status+'）：'+d)}
   return j;
 }
@@ -171,7 +175,7 @@ async function runAll(){
   try{
     for(var s of cur.sheets){var b=build(s,from,to),head=b.dims.map(function(d){return DIM_LABELS[d]||d}).concat(b.mk.map(function(m){return METRICS[m].label})),all=[head];
       for(var a of accts){step++;show('正在抓「'+s.tab+'」｜'+(a.name||a.id)+'（'+step+' / '+n+'）…');
-        try{var rows=await rowsFor(a,s,from,to);rows.forEach(function(r){all.push(r)});total+=rows.length}catch(e){if(/登入已過期/.test(e.message))throw e;failed.push('「'+s.tab+'」'+(a.name||a.id)+'：'+e.message)}}
+        try{var rows=await rowsFor(a,s,from,to);rows.forEach(function(r){all.push(r)});total+=rows.length}catch(e){if(/登入/.test(e.message))throw e;failed.push('「'+s.tab+'」'+(a.name||a.id)+'：'+e.message)}}
       var ws=XLSX.utils.aoa_to_sheet(all);
       b.mk.forEach(function(m,i){var col=b.dims.length+i;for(var r=1;r<all.length;r++){var ref=XLSX.utils.encode_cell({r:r,c:col});if(ws[ref]&&typeof ws[ref].v==='number')ws[ref].z=METRICS[m].z}});
       ws['!freeze']={xSplit:0,ySplit:1};XLSX.utils.book_append_sheet(wb,ws,s.tab.slice(0,31))}
@@ -194,24 +198,62 @@ node('addSheet').onclick=function(){cur.sheets.push({tab:'新分頁'+(cur.sheets
 node('saveTpl').onclick=function(){var nm=prompt('範本名稱：',cur.id.indexOf('b_')===0?cur.name+'（我的版本）':cur.name);if(!nm)return;var l=myTpls();var id=cur.id.indexOf('u_')===0?cur.id:'u_'+Date.now();var it={id:id,name:nm,sheets:cur.sheets};var i=l.findIndex(function(x){return x.id===id});if(i>=0)l[i]=it;else l.push(it);setMyTpls(l);renderTplSel(id);show('✅ 範本已存在這台電腦。','ok')};
 node('delTpl').onclick=function(){if(!confirm('刪除範本「'+cur.name+'」？'))return;setMyTpls(myTpls().filter(function(x){return x.id!==cur.id}));renderTplSel()};
 node('run').onclick=runAll;
+/* ---------- 登入（登入一次可用 7 天） ---------- */
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function fmtDT(ms){var d=new Date(ms);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+async function backend(body){
+  var r=await fetch(BACKEND,{method:'POST',body:JSON.stringify(body)}); // 不加 Content-Type，避免瀏覽器先送預檢
+  var j;try{j=JSON.parse(await r.text())}catch(e){throw new Error('登入服務沒有回應，請稍後再試。')}
+  return j;
+}
+function setToken(at,exp){token=at;tokenExp=Date.now()+(Number(exp||3600)-120)*1000;ls(TOK_KEY,{t:token,exp:tokenExp})}
+function showWho(){
+  var s=ls(SESS_KEY);
+  if(s&&s.until>Date.now()){node('who').textContent='已登入 '+(s.email||'')+'（'+fmtDT(s.until)+' 前免重新登入）';node('signout').style.display=''}
+  else{node('who').textContent='尚未登入';node('signout').style.display='none'}
+  upd&&upd();
+}
+function relogin(msg){ls(SESS_KEY,null);ls(TOK_KEY,null);token='';tokenExp=0;showWho();throw new Error(msg||'登入已失效，請重新按「用公司帳號登入」。')}
+async function ensureToken(){
+  if(token&&tokenExp>Date.now())return;
+  var s=ls(SESS_KEY);
+  if(!s||!s.sid)relogin('請先按「用公司帳號登入」。');
+  if(s.until<=Date.now())relogin('登入已滿 7 天，請重新按「用公司帳號登入」。');
+  var j=await backend({action:'refresh',sid:s.sid});
+  if(!j.ok){if(j.relogin)relogin(j.error);throw new Error(j.error||'更新登入失敗')}
+  setToken(j.access_token,j.expires_in);
+}
 node('signin').onclick=function(){
-  // 2026-12-10：改用「整頁跳轉」登入（不用小視窗），公司電腦擋彈出視窗或小視窗傳不回來時也能用
+  // 整頁跳轉登入（公司電腦擋彈出視窗時也能用）；要「授權碼」才能換到 7 天的長期鑰匙
   var st=Math.random().toString(36).slice(2);try{sessionStorage.setItem('ads_oauth_state',st)}catch(e){}
-  var redirect=location.origin+location.pathname;
-  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLIENT_ID,redirect_uri:redirect,response_type:'token',scope:'https://www.googleapis.com/auth/adwords',include_granted_scopes:'true',prompt:'select_account',state:st}).toString();
+  var s=ls(SESS_KEY),p={client_id:CLIENT_ID,redirect_uri:location.origin+location.pathname,response_type:'code',scope:'openid email https://www.googleapis.com/auth/adwords',access_type:'offline',prompt:'consent select_account',state:st};
+  if(s&&s.email)p.login_hint=s.email;
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(p).toString();
 };
-(function(){
-  var h=new URLSearchParams(location.hash.replace(/^#/,'')),q=new URLSearchParams(location.search);
-  // GTM 檢查器（gtm.html）借用這裡登入，登入後轉回去
-  if((h.get('state')||q.get('state')||'').indexOf('gtm_')===0){location.replace('gtm.html'+location.search+location.hash);return}
-  var err=h.get('error')||q.get('error');
-  if(err){history.replaceState(null,'',location.pathname);show(err==='access_denied'?'你在 Google 登入頁按了「取消」或沒有權限，請再按一次「用公司帳號登入」並按「允許」。':'登入沒有完成：'+err,'err');return}
-  var t=h.get('access_token');
-  if(t){var ok=true;try{var st=sessionStorage.getItem('ads_oauth_state');if(st&&h.get('state')!==st)ok=false}catch(e){}
-    history.replaceState(null,'',location.pathname);
-    if(!ok){show('登入資料對不上，請再按一次「用公司帳號登入」。','err');return}
-    var exp=Date.now()+(Number(h.get('expires_in')||3600)-60)*1000;try{sessionStorage.setItem('ads_token',JSON.stringify({t:t,exp:exp}))}catch(e){}
-  }else{try{var sv=JSON.parse(sessionStorage.getItem('ads_token')||'null');if(sv&&sv.exp>Date.now())t=sv.t}catch(e){}}
-  if(t){token=t;node('who').textContent='已登入（1 小時內有效）';show('');loadAccounts().catch(function(e){show(e.message,'err')})}
+node('signout').onclick=async function(){
+  var s=ls(SESS_KEY);try{if(s&&s.sid)await backend({action:'logout',sid:s.sid})}catch(e){}
+  ls(SESS_KEY,null);ls(TOK_KEY,null);token='';tokenExp=0;catalog=[];showWho();show('已登出。');
+};
+(async function(){
+  var q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.replace(/^#/,''));
+  var err=q.get('error')||h.get('error');
+  if(err){history.replaceState(null,'',location.pathname);show(err==='access_denied'?'你在 Google 登入頁按了「取消」或沒有權限，請再按一次「用公司帳號登入」並按「允許」。':'登入沒有完成：'+err,'err');showWho();return}
+  try{
+    var code=q.get('code');
+    if(code){
+      var st=null;try{st=sessionStorage.getItem('ads_oauth_state')}catch(e){}
+      history.replaceState(null,'',location.pathname);
+      if(st&&q.get('state')!==st){show('登入資料對不上，請再按一次「用公司帳號登入」。','err');showWho();return}
+      show('登入中…');
+      var j=await backend({action:'exchange',code:code,redirect_uri:location.origin+location.pathname});
+      if(!j.ok){show('登入沒有完成：'+(j.error||''),'err');showWho();return}
+      var old=ls(SESS_KEY);if(old&&old.sid&&old.sid!==j.sid){backend({action:'logout',sid:old.sid}).catch(function(){})}
+      ls(SESS_KEY,{sid:j.sid,email:j.email,until:j.until});setToken(j.access_token,j.expires_in);
+    }else{
+      var tk=ls(TOK_KEY);if(tk&&tk.exp>Date.now()){token=tk.t;tokenExp=tk.exp}
+    }
+    var s=ls(SESS_KEY);
+    if(s&&s.sid){showWho();await ensureToken();show('');await loadAccounts()}else showWho();
+  }catch(e){show(e.message,'err');showWho()}
 })();
 </script></body></html>
