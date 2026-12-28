@@ -26,7 +26,7 @@ tr.bad td.r{border-left-color:#d6453b;background:#fdefed}tr.mid td.r{border-left
 <main>
 <h1>檢查追蹤碼和轉換事件</h1>
 <p class="lead">先選你想查什麼。只會看，不會改廣告或網站。</p>
-<div class="modes" role="group" aria-label="想查什麼"><button type="button" data-v="auto" class="on" aria-pressed="true"><b>📄 網頁打開時，該有的有沒有？</b><span>查很多頁有沒有裝追蹤碼，也能查感謝頁有沒有送出事件。自動檢查，不用操作。</span></button><button type="button" data-v="rec" aria-pressed="false"><b>👆 按按鈕、送表單時，有沒有送出事件？</b><span>你自己操作一頁，例如按「立即申請」，工具即時列出送出了什麼。</span></button></div>
+<div class="modes" role="group" aria-label="想查什麼"><button type="button" data-v="auto" class="on" aria-pressed="true"><b>📄 自動檢查：頁面一打開就觸發的</b><span>追蹤碼有沒有裝、感謝頁事件有沒有送。一次可查很多頁，不用自己操作網頁。</span></button><button type="button" data-v="rec" aria-pressed="false"><b>👆 自己操作：按了才觸發的</b><span>按按鈕、送表單時送出什麼事件。你操作網頁，工具即時列出。</span></button></div>
 <div id="vAuto">
 <div class="sheet" id="sheet">
 <section class="row todo" id="r_brand"><div class="q">1. 查哪些頁面？<small id="srcTip">近 7 天有花費的廣告頁面</small></div><div class="a">
@@ -58,7 +58,7 @@ tr.bad td.r{border-left-color:#d6453b;background:#fdefed}tr.mid td.r{border-left
 <li>📌 <b>等書籤檢查</b>：網站擋住 Google，或頁面太慢 Google 查不完，<b>不代表沒有裝</b>。按一次書籤就會接著查。</li>
 <li>❓ <b>要人工看</b>：書籤也沒辦法判斷，<b>不代表沒有裝</b>。</li></ul>
 <b>可能會看錯的情況</b><ul><li>網站要先按「同意 Cookie」才載入追蹤碼。</li><li>要登入才能看的頁面。</li><li>滑動或點擊後才載入追蹤碼的頁面。</li><li>花費寫「活動共 $…」：Google 只提供整個活動的花費，沒有分到每一頁。</li><li>同一頁只查一次，網址「?」後面不同會當成同一頁。</li><li>只透過伺服器回傳的資料（例如 Meta 轉換 API）從網頁上看不到。</li></ul>
-<b>小提醒</b><ul><li>Google Ads 和 Floodlight 看到的如果只有 AW-／DC- 編號，代表基本代碼有裝；後面有接「/…」的，是這一頁打開時就送出的轉換或活動。按按鈕、送出表單後才觸發的，請改用最上面的「👆 按按鈕、送表單時」。</li><li>「有」代表追蹤碼有載入，<b>不代表</b>購買、名單這些事件都設定正確。要查事件，請填第 3 題。</li><li>檢查時會真的打開頁面，網站的 GA4 可能會多幾次瀏覽，打開就觸發的 Floodlight 或轉換代碼也會多送幾次。</li><li>可以很多人同時用，結果只會在各自的瀏覽器裡。但 Google 檢查的額度是大家共用，人多時會排隊變慢，用書籤就不受影響。</li><li>網址會交給 Google 的 PageSpeed Insights 檢查；廣告資料只在你的瀏覽器裡處理，不會存到別的地方。</li></ul></details>
+<b>小提醒</b><ul><li>Google Ads 和 Floodlight 看到的如果只有 AW-／DC- 編號，代表基本代碼有裝；後面有接「/…」的，是這一頁打開時就送出的轉換或活動。按按鈕、送出表單後才觸發的，請改用最上面的「👆 自己操作」。</li><li>「有」代表追蹤碼有載入，<b>不代表</b>購買、名單這些事件都設定正確。要查事件，請填第 3 題。</li><li>檢查時會真的打開頁面，網站的 GA4 可能會多幾次瀏覽，打開就觸發的 Floodlight 或轉換代碼也會多送幾次。</li><li>可以很多人同時用，結果只會在各自的瀏覽器裡。但 Google 檢查的額度是大家共用，人多時會排隊變慢，用書籤就不受影響。</li><li>網址會交給 Google 的 PageSpeed Insights 檢查；廣告資料只在你的瀏覽器裡處理，不會存到別的地方。</li></ul></details>
 <div class="dock"><div id="plan"></div><div><button id="edit" class="big" hidden>改設定</button> <button id="go" class="primary big">開始檢查</button><button id="stop" class="big" hidden>停止</button></div><div id="limitBox" class="full" hidden></div><div id="bar" class="full prog" hidden><i></i></div><div id="status" class="full muted" aria-live="polite"></div></div>
 </div>
 
@@ -198,7 +198,7 @@ function nextBm(h){if(stopped)return null;var a=plan().filter(function(i){return
   return f(function(i){return i.st==='blocked'||i.st==='confirm'})||f(function(i){return i.st==='wait'})||f(function(i){return i.st==='run'&&(i.q||i.t0&&Date.now()-i.t0>SOFT)})}
 function bmRow(it,r){it.bmRun=0;if(it.fin)return;it.bmDone=1;it.g=join(it.g,pick(r.g));it.bm=1;
   if(r.st==='dead')finish(it,'dead',String(r.why||'').slice(0,60));
-  else if(r.st==='ok'&&!hit(it.g)&&blur(it.g)){it.st='unknown';it.why='有事件讀不到名稱，請改用「按按鈕、送表單時」那個檢查'}
+  else if(r.st==='ok'&&!hit(it.g)&&blur(it.g)){it.st='unknown';it.why='有事件讀不到名稱，請改用最上面的「自己操作」'}
   else if(r.st==='ok')finish(it,hit(it.g)?'ok':'no');
   else if(it.psiRun)it.st='run';
   else if(!it.psiDone&&!(blockedHost[it.x.host]>=2)){it.st='wait'}
