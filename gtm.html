@@ -6,7 +6,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <style>
 .opt label{cursor:pointer;display:block}.opt:not(:has(:checked)) input[type=text]{display:none}
-.bmcard{background:var(--fill);border-left:5px solid var(--fill-l);border-radius:0 10px 10px 0;padding:16px 20px;margin-top:16px}.bmcard ol{margin:10px 0;padding-left:22px}.bmcard li{margin:5px 0}.bm{cursor:grab;touch-action:none}
+.bmcard{background:var(--fill);border-left:5px solid var(--fill-l);border-radius:0 10px 10px 0;padding:16px 20px;margin-top:16px}.bmcard ol{margin:10px 0;padding-left:22px}.bmcard li{margin:5px 0}.bm{cursor:grab;touch-action:none}.bmcard.idle{background:#fff;border:1px solid var(--line);border-radius:10px}
 #sites{display:flex;flex-direction:column}.site{border-top:1px solid #e3cd7a;padding:10px 0;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
 .res{margin-top:22px;width:min(1400px,100vw - 40px);margin-left:50%;transform:translateX(-50%)}.res .head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.res h2{margin:0 10px 0 0}
 #sum{display:flex;gap:6px;flex-wrap:wrap;flex:1}#sum button{padding:5px 12px;font-size:14.5px}#sum button.on{background:var(--ink);border-color:var(--ink);color:#fff}#warn{margin:0 0 10px}
@@ -33,9 +33,9 @@ tr.bad td.r{border-left-color:#d6453b;background:#fdefed}tr.mid td.r{border-left
 </div><p class="muted" style="margin:8px 0 0">編號不填，代表有裝任何一個就算。要指定多個，用逗號分開。Floodlight 可以指定到活動，例如 DC-1234567/群組/活動。</p></div></section>
 </div>
 
-<section id="bmBox" class="bmcard" hidden><h2 id="bmTitle"></h2><div id="bmWhy"></div>
-<details id="bmHow" open style="margin-top:8px"><summary>第一次用，或書籤不見了：先把書籤放好</summary><p style="margin:8px 0">把 <a id="bm" class="btn primary bm" href="#">🔎 查這個網站的追蹤碼</a> <b>按住拖到</b>瀏覽器上面的書籤列。<span class="muted">看不到書籤列？按 Ctrl＋Shift＋B（Mac 是 ⌘＋Shift＋B）。</span></p></details>
-<ol><li>按下面的「打開」，到新分頁按書籤列的「🔎 查這個網站的追蹤碼」。<span class="muted">之前放的是「追蹤碼檢查 3」也可以用，不用重拖。</span></li><li>讓新分頁留在最前面，查完結果會自動回到這裡。<span class="muted">有裝擋廣告的外掛，請先在那個網站關掉，不然會誤判成沒有。</span></li></ol>
+<section id="bmBox" class="bmcard idle"><h2 id="bmTitle"></h2><div id="bmWhy"></div>
+<p id="bmHow" style="margin:12px 0">第一次用，或書籤不見了：把 <a id="bm" class="btn primary bm" href="#">🔎 查這個網站的追蹤碼</a> <b>按住拖到</b>瀏覽器上面的書籤列。<span class="muted">看不到書籤列？按 Ctrl＋Shift＋B（Mac 是 ⌘＋Shift＋B）。</span></p>
+<ol id="bmSteps" hidden><li>按下面的「打開」，到新分頁按書籤列的「🔎 查這個網站的追蹤碼」。<span class="muted">之前放的是「追蹤碼檢查 3」也可以用，不用重拖。</span></li><li>讓新分頁留在最前面，查完結果會自動回到這裡。<span class="muted">有裝擋廣告的外掛，請先在那個網站關掉，不然會誤判成沒有。</span></li></ol>
 <div id="sites"></div></section>
 
 <section id="resBox" class="res" hidden><div class="head"><h2>檢查結果</h2><div id="sum"></div><button id="more" hidden></button><button id="retry" hidden>請 Google 再查一次剩下的</button><button id="xlsx">下載 Excel</button></div>
@@ -166,7 +166,7 @@ function runList(list){if(stopped)items.forEach(function(i){if(i.st==='wait')i.p
 window.addEventListener('message',function(e){var d=e.data,h;if(!d||typeof d.t!=='string'||wins.indexOf(e.source)<0)return;try{h=new URL(e.origin).host}catch(x){return}
   var post=function(m){try{e.source.postMessage(m,e.origin)}catch(x){}};
   if(d.t==='gtmck-ready'){if(d.v!==3){note[h]='⚠️ 你按到舊版書籤了。請把舊書籤刪掉，重新拖上面的藍色按鈕。';render();return}
-    if(conns[h])drop(h);conns[h]={win:e.source,seen:Date.now()};note[h]='';try{localStorage.setItem('gtmck_bm3','1')}catch(x){}$('bmHow').open=false;post({t:'gtmck-go',pat:PAT});pump();return}
+    if(conns[h])drop(h);conns[h]={win:e.source,seen:Date.now()};note[h]='';post({t:'gtmck-go',pat:PAT});pump();return}
   var c=conns[h];if(!c||c.win!==e.source)return;c.seen=Date.now();watchdog();
   if(d.t==='gtmck-ask'){var it=nextBm(h),P_=plan(),k=P_.filter(function(i){return i.fin||i.st==='unknown'}).length,tx='全部進度 '+k+' / '+P_.length+' 頁';
     if(it){it.bmRun=Date.now();if(!it.psiRun)it.st='run';post({t:'gtmck-job',i:d.i,u:it.url,want:want,once:!!it.psiNo,text:'檢查中，'+tx});tick()}
@@ -192,12 +192,13 @@ function render(){
 $('sum').onclick=function(e){if(e.target.dataset.f!=null){filt=e.target.dataset.f;render()}};
 function rest_(){return items.filter(function(i){return i.st==='wait'&&(!i.plan||stopped)})}
 function again(){return plan().filter(function(i){return(i.st==='blocked'||i.st==='unknown')&&!(blockedHost[i.x.host]>=2)})}
-/* 每個網站一列。按鈕只建立一次，數字更新時不重建，才不會按到一半消失 */
+/* 書籤按鈕一直顯示；有頁面要靠書籤時，才加上步驟和網站清單，並變成淺黃。
+   每個網站一列。按鈕只建立一次，數字更新時不重建，才不會按到一半消失 */
 function renderSites(){var m={},b=0;plan().forEach(function(i){var o=m[i.x.host]=m[i.x.host]||{n:0,b:0,o:0};if(i.st==='app')return;o.n++;if(i.st==='blocked'){o.b++;b++}if(!i.fin&&i.st!=='unknown')o.o++});
   var hs=Object.keys(m).sort(function(x,y){return m[y].b-m[x].b||m[y].n-m[x].n}).filter(function(h){return m[h].b||conns[h]||note[h]||(busy&&m[h].n>=5)}).slice(0,8);
-  $('bmBox').hidden=!hs.length;
-  $('bmTitle').textContent=b?'📌 有 '+b+' 頁要靠書籤檢查':'⚡ 想快一點？讓你的瀏覽器一起查（可以不做）';
-  $('bmWhy').textContent=b?'這些頁面 Google 查不到或查不完，用你自己的瀏覽器就能接著查，不用重來。':'Google 會繼續查。按了書籤之後，兩邊會自動分工，Google 查不完的也會直接轉過去。';
+  $('bmBox').classList.toggle('idle',!hs.length);$('bmSteps').hidden=$('sites').hidden=!hs.length;
+  $('bmTitle').textContent=!hs.length?'📌 書籤按鈕（每台電腦放一次就好）':b?'📌 有 '+b+' 頁要靠書籤檢查':'⚡ 想快一點？讓你的瀏覽器一起查（可以不做）';
+  $('bmWhy').textContent=!hs.length?'有些網站會擋住 Google，要靠這個書籤才查得到。先放好，檢查時需要用到，這裡會告訴你怎麼按。':b?'這些頁面 Google 查不到或查不完，用你自己的瀏覽器就能接著查，不用重來。':'Google 會繼續查。按了書籤之後，兩邊會自動分工，Google 查不完的也會直接轉過去。';
   var box=$('sites');[].forEach.call(box.children,function(d){if(hs.indexOf(d.dataset.h)<0)d.hidden=true});
   hs.forEach(function(h,n){var d=[].filter.call(box.children,function(x){return x.dataset.h===h})[0];
     if(!d){d=document.createElement('div');d.className='site';d.dataset.h=h;d.innerHTML='<b></b> <span class="muted cnt"></span> <button class="primary" data-open>打開</button><button data-copy>複製網址清單</button> <span class="muted nt"></span>';d.querySelector('b').textContent=h;d.querySelector('[data-open]').textContent='打開 '+h;box.appendChild(d)}
@@ -207,7 +208,7 @@ $('sites').onclick=function(e){var d=e.target.closest('.site');if(!d)return;var 
   if('copy' in e.target.dataset){navigator.clipboard.writeText('要檢查：'+want.map(function(w){return w.t.toUpperCase()+'='+w.ids.join(',')}).join('; ')+'\n'+l.map(function(i){return i.url}).join('\n')).then(function(){e.target.textContent='已複製'});return}
   if(!('open' in e.target.dataset))return;var w=window.open((l[0]||{url:'https://'+h+'/'}).url,'_blank');if(w)wins.push(w);note[h]=w?'請到新分頁，按書籤列的「🔎 查這個網站的追蹤碼」':'瀏覽器擋住了新視窗，請允許後再按一次';render()};
 $('bm').href='javascript:'+encodeURIComponent(BM);$('bm').onclick=function(e){e.preventDefault();alert('不是用點的喔！\n請按住這個按鈕，拖到瀏覽器上面的書籤列。')};
-try{if(localStorage.getItem('gtmck_bm3'))$('bmHow').open=false}catch(e){}
+renderSites();
 
 /* ---------- 按鈕 ---------- */
 function readWant(){want=[];var bad='';TYPES.forEach(function(t){var v=$('i_'+t).value.trim(),p=v?v.split(/[,，、\s]+/).filter(Boolean):[];p=p.map(function(x){x=x.replace(/\+.*$/,'');return t==='line'?x.toLowerCase():t==='ads'||t==='dc'?x.replace(/^(aw|dc)-/i,function(y){return y.toUpperCase()}):x.toUpperCase()});var no=p.filter(function(x){return!new RegExp(PAT[t].id).test(x)});if(no.length&&!bad)bad=NAME[t]+' 編號看起來不對：'+no.join('、')+'。'+(t==='ads'?'要填 AW- 開頭的轉換代碼，不是帳戶編號（123-456-7890）。':t==='dc'?'要填 DC- 開頭的編號。':'請檢查有沒有打錯，或是留空。');if($('c_'+t).checked)want.push({t:t,ids:p.filter(function(x,i){return p.indexOf(x)===i})})});
@@ -215,7 +216,7 @@ function readWant(){want=[];var bad='';TYPES.forEach(function(t){var v=$('i_'+t)
 function saveWant(){try{var o={};TYPES.forEach(function(t){o[t]=[$('c_'+t).checked,$('i_'+t).value]});localStorage.setItem('gtmck_want',JSON.stringify(o))}catch(e){}}
 try{var sw=JSON.parse(localStorage.getItem('gtmck_want')||'null');if(sw)TYPES.forEach(function(t){if(sw[t]){$('c_'+t).checked=!!sw[t][0];$('i_'+t).value=String(sw[t][1]||'')}})}catch(e){}
 TYPES.forEach(function(t){$('i_'+t).oninput=$('c_'+t).onchange=function(){saveWant();refresh()}});
-function reset(){items.forEach(function(i){finish(i,i.st)});items=[];warns=[];blockedHost={};note={};filt='';$('sites').innerHTML='';$('limitBox').hidden=true;$('resBox').hidden=true;$('bmBox').hidden=true}
+function reset(){items.forEach(function(i){finish(i,i.st)});items=[];warns=[];blockedHost={};note={};filt='';$('sites').innerHTML='';$('limitBox').hidden=true;$('resBox').hidden=true;renderSites()}
 /* 開始後把設定收起來，只留一行，結果才看得清楚 */
 function fold(on){$('sheet').hidden=on;refresh()}
 $('edit').onclick=function(){fold(false);window.scrollTo({top:0,behavior:'smooth'})};
